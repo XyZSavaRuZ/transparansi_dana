@@ -1,0 +1,35 @@
+<h1>Detail Panti Asuhan</h1>
+
+<p>
+  <strong>ID:</strong>
+  <%= @orphanage.id %>
+</p>
+
+<p>
+  <strong>Nama Panti:</strong>
+  <%= @orphanage.name %>
+</p>
+
+<p>
+  <strong>Alamat:</strong>
+  <%= @orphanage.address %>
+</p>
+
+<p>
+  <strong>Nomor Telepon:</strong>
+  <%= @orphanage.phone %>
+</p>
+
+<p>
+  <strong>Email:</strong>
+  <%= @orphanage.email %>
+</p>
+
+<p>
+  <strong>Deskripsi:</strong>
+  <%= @orphanage.description %>
+</p>
+
+<br>
+
+<%= link_to "Kembali ke Daftar", orphanages_path %>
