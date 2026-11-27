@@ -1,0 +1,40 @@
+<h1>Panti Asuhan</h1>
+
+<p>
+  <%= link_to "Tambah Data", new_orphanage_path %>
+</p>
+
+<table border="1" cellpadding="10">
+  <thead>
+    <tr>
+      <th>ID</th>
+      <th>Nama Panti</th>
+      <th>Alamat</th>
+      <th>Telepon</th>
+      <th>Email</th>
+      <th>Aksi</th>
+    </tr>
+  </thead>
+
+  <tbody>
+    <% @orphanages.each do |orphanage| %>
+      <tr>
+        <td><%= orphanage.id %></td>
+        <td><%= orphanage.name %></td>
+        <td><%= orphanage.address %></td>
+        <td><%= orphanage.phone %></td>
+        <td><%= orphanage.email %></td>
+        <td>
+  <%= link_to "Lihat Detail", orphanage_path(orphanage) %>
+
+  <br><br>
+
+  <%= button_to "Hapus",
+      orphanage_path(orphanage),
+      method: :delete,
+      data: { turbo_confirm: "Yakin ingin menghapus data ini?" } %>
+</td>
+      </tr>
+    <% end %>
+  </tbody>
+</table>

@@ -1,0 +1,46 @@
+<h1>Tambah Panti Asuhan</h1>
+
+<%= form_with model: @orphanage do |form| %>
+  <div>
+    <%= form.label :name, "Nama Panti Asuhan" %><br>
+    <%= form.text_field :name, required: true %>
+  </div>
+
+  <br>
+
+  <div>
+    <%= form.label :address, "Alamat" %><br>
+    <%= form.text_area :address, required: true %>
+  </div>
+
+  <br>
+
+  <div>
+    <%= form.label :phone, "Nomor Telepon" %><br>
+    <%= form.text_field :phone %>
+  </div>
+
+  <br>
+
+  <div>
+    <%= form.label :email, "Email" %><br>
+    <%= form.email_field :email %>
+  </div>
+
+  <br>
+
+  <div>
+    <%= form.label :description, "Deskripsi" %><br>
+    <%= form.text_area :description %>
+  </div>
+
+  <br>
+
+  <div>
+    <%= form.submit "Simpan Data" %>
+  </div>
+<% end %>
+
+<br>
+
+<%= link_to "Kembali", orphanages_path %>
