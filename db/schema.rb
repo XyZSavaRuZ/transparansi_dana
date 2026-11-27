@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_27_075606) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_27_112915) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -25,6 +25,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_27_075606) do
     t.datetime "updated_at", null: false
     t.index ["orphanage_id", "status"], name: "index_donation_requests_on_orphanage_and_status"
     t.index ["request_code"], name: "index_donation_requests_on_request_code", unique: true
+    t.check_constraint "proposed_amount > 0::numeric", name: "check_donation_requests_proposed_amount_positive"
   end
 
   create_table "orphanages", force: :cascade do |t|
