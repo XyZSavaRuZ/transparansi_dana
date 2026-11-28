@@ -1,7 +1,7 @@
 source "https://rubygems.org"
 
 # Bundle edge Rails instead: gem "rails", github: "rails/rails", branch: "main"
-gem "rails", "~> 8.1.4"
+gem "rails", github: "rails/rails", ref: "c4330935424a069110ad1f1f05aa4f9b1b5e108e"
 # Use sqlite3 as the database for Active Record
 gem "pg"
 # Use the Puma web server [https://github.com/puma/puma]
