@@ -77,4 +77,45 @@ class DonationRequestsTest < ActionDispatch::IntegrationTest
     assert_equal "validation_failed",
                  response.parsed_body.dig("error", "code")
   end
+
+  test "returns 422 when required donor name is missing" do
+    post donation_requests_path, params: {
+      donation_request: {
+        orphanage_id: @orphanage.id,
+        request_code: "REQ-MISSING-NAME",
+        proposed_amount: 100000
+      }
+    }, as: :json
+
+    assert_response :unprocessable_entity
+    assert_equal "validation_failed",
+                 response.parsed_body.dig("error", "code")
+
+    assert_equal 0,
+                 DonationRequest.where(
+                   request_code: "REQ-MISSING-NAME"
+                 ).count
+  end
+
+  test "ignores unpermitted status field" do
+    assert_difference("DonationRequest.count", 1) do
+      post donation_requests_path, params: {
+        donation_request: {
+          orphanage_id: @orphanage.id,
+          request_code: "REQ-UNPERMITTED-STATUS",
+          donor_name: "Budi",
+          proposed_amount: 100000,
+          status: "confirmed"
+        }
+      }, as: :json
+    end
+
+    assert_response :created
+
+    donation_request = DonationRequest.find_by!(
+      request_code: "REQ-UNPERMITTED-STATUS"
+    )
+
+    assert_equal "pending", donation_request.status
+  end
 end

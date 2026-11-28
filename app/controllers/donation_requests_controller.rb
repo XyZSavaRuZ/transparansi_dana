@@ -1,5 +1,7 @@
-
 class DonationRequestsController < ApplicationController
+  skip_forgery_protection only: :create,
+                          if: -> { request.format.json? }
+
   def create
     result = DonationRequestCreator.call(donation_request_params)
 
@@ -10,7 +12,6 @@ class DonationRequestsController < ApplicationController
       render_error(result)
     end
   end
-
   private
 
   def donation_request_params
