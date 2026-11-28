@@ -1,11 +1,13 @@
-# Read about fixtures at https://api.rubyonrails.org/classes/ActiveRecord/FixtureSet.html
+one:
+  name: Panti Asuhan Harapan
+  address: Medan, Sumatera Utara
+  phone: "081234567890"
+  email: harapan@example.com
+  description: Panti asuhan untuk anak-anak.
 
-# This model initially had no columns defined. If you add columns to the
-# model remove the "{}" from the fixture names and add the columns immediately
-# below each fixture, per the syntax in the comments below
-#
-one: {}
-# column: value
-#
-two: {}
-# column: value
+two:
+  name: Panti Asuhan Kasih
+  address: Binjai, Sumatera Utara
+  phone: "081298765432"
+  email: kasih@example.com
+  description: Tempat pengasuhan dan pendidikan anak.
