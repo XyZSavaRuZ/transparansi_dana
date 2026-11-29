@@ -26,13 +26,47 @@ class DonationRequestCreator
       @params.except(:orphanage_id)
     )
 
-    if donation_request.save
-      Result.new(donation_request: donation_request, error: nil)
-    else
-      Result.new(donation_request: donation_request, error: :validation_failed)
+    ActiveRecord::Base.transaction do
+      donation_request.save!
+
+      DonationRequestEvent.create!(
+        donation_request: donation_request,
+        event_type: "created",
+        description: "Pengajuan donasi berhasil dibuat."
+      )
     end
+
+    Result.new(donation_request: donation_request, error: nil)
+
   rescue ActiveRecord::RecordNotUnique
     failure(:conflict)
+
+  rescue ActiveRecord::RecordInvalid => e
+    record = e.record
+
+    if record.is_a?(DonationRequest)
+      if record.errors.details[:request_code].any? do |detail|
+           detail[:error] == :taken
+         end
+        failure(:conflict)
+      else
+        Result.new(
+          donation_request: record,
+          error: :validation_failed
+        )
+      end
+    else
+      Rails.logger.error(
+        "DonationRequest event creation failed: #{e.class}"
+      )
+      failure(:internal_error)
+    end
+
+  rescue StandardError => e
+    Rails.logger.error(
+      "DonationRequest creation failed: #{e.class}"
+    )
+    failure(:internal_error)
   end
 
   private

@@ -44,6 +44,12 @@ class DonationRequestsController < ApplicationController
         "Pengajuan donasi tidak valid.",
         details: result.donation_request.errors.to_hash
       ), status: :unprocessable_entity
+
+     when :internal_error
+      render json: DonationRequestSerializer.error(
+        "internal_error",
+        "Terjadi kesalahan internal. Silakan coba lagi."
+      ), status: :internal_server_error
     end
   end
 end

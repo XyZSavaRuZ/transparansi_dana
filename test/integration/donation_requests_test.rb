@@ -1,4 +1,3 @@
-
 require "test_helper"
 
 class DonationRequestsTest < ActionDispatch::IntegrationTest
@@ -117,5 +116,40 @@ class DonationRequestsTest < ActionDispatch::IntegrationTest
     )
 
     assert_equal "pending", donation_request.status
+  end
+
+  test "rolls back donation request when event creation fails" do
+    original_method = DonationRequestEvent.method(:create!)
+
+    DonationRequestEvent.define_singleton_method(:create!) do |*args, **kwargs|
+      raise "Simulated event creation failure"
+    end
+
+    assert_no_difference("DonationRequest.count") do
+      post donation_requests_path, params: {
+        donation_request: {
+          orphanage_id: @orphanage.id,
+          request_code: "REQ-ROLLBACK-001",
+          donor_name: "Budi",
+          proposed_amount: 100000
+        }
+      }, as: :json
+    end
+
+    assert_response :internal_server_error
+
+    assert_equal "internal_error",
+                 response.parsed_body.dig("error", "code")
+
+    assert_equal 0,
+                 DonationRequest.where(
+                   request_code: "REQ-ROLLBACK-001"
+                 ).count
+
+  ensure
+    DonationRequestEvent.define_singleton_method(
+      :create!,
+      original_method
+    )
   end
 end

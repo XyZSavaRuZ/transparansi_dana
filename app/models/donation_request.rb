@@ -1,5 +1,6 @@
 class DonationRequest < ApplicationRecord
   belongs_to :orphanage
+  has_many :donation_request_events, dependent: :destroy
 
   validates :request_code, presence: true, uniqueness: true
   validates :donor_name, presence: true

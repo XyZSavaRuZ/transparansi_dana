@@ -10,9 +10,18 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_27_112915) do
+ActiveRecord::Schema[8.2].define(version: 2026_11_29_072636) do
   # These are extensions that must be enabled in order to support this database
-  enable_extension "pg_catalog.plpgsql"
+  enable_extension "plpgsql"
+
+  create_table "donation_request_events", force: :cascade do |t|
+    t.bigint "donation_request_id", null: false
+    t.string "event_type", null: false
+    t.text "description"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["donation_request_id"], name: "index_donation_request_events_on_donation_request_id"
+  end
 
   create_table "donation_requests", force: :cascade do |t|
     t.bigint "orphanage_id", null: false
@@ -49,6 +58,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_27_112915) do
     t.index ["orphanage_id"], name: "index_users_on_orphanage_id"
   end
 
+  add_foreign_key "donation_request_events", "donation_requests"
   add_foreign_key "donation_requests", "orphanages"
   add_foreign_key "users", "orphanages"
 end
