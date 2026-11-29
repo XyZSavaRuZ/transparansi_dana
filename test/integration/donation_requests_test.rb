@@ -6,7 +6,9 @@ class DonationRequestsTest < ActionDispatch::IntegrationTest
   end
 
   test "creates donation request successfully" do
-    assert_difference("DonationRequest.count", 1) do
+    assert_difference(
+      ["DonationRequest.count", "DonationRequestEvent.count"], 1
+    ) do
       post donation_requests_path, params: {
         donation_request: {
           orphanage_id: @orphanage.id,
@@ -22,6 +24,12 @@ class DonationRequestsTest < ActionDispatch::IntegrationTest
     assert_equal "success", response.parsed_body["status"]
     assert_equal "REQ-TEST-001",
                  response.parsed_body.dig("data", "request_code")
+
+    donation_request = DonationRequest.find_by!(
+      request_code: "REQ-TEST-001"
+    )
+
+    assert_equal 1, donation_request.donation_request_events.count
   end
 
   test "returns 404 when orphanage does not exist" do
@@ -96,7 +104,7 @@ class DonationRequestsTest < ActionDispatch::IntegrationTest
                  ).count
   end
 
-  test "ignores unpermitted status field" do
+   test "ignores unpermitted status field" do
     assert_difference("DonationRequest.count", 1) do
       post donation_requests_path, params: {
         donation_request: {
@@ -145,7 +153,6 @@ class DonationRequestsTest < ActionDispatch::IntegrationTest
                  DonationRequest.where(
                    request_code: "REQ-ROLLBACK-001"
                  ).count
-
   ensure
     DonationRequestEvent.define_singleton_method(
       :create!,
