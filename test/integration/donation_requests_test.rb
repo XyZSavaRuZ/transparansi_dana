@@ -3,6 +3,21 @@ require "test_helper"
 class DonationRequestsTest < ActionDispatch::IntegrationTest
   setup do
     @orphanage = orphanages(:one)
+
+    @user = User.create!(
+    name: "Staff Test",
+    email: "staff-test@example.com",
+    password: "StaffTemp-2026!",
+    role: "staff",
+    orphanage: @orphanage
+  )
+
+  post login_path, params: {
+    email: @user.email,
+    password: "StaffTemp-2026!"
+  }, as: :json
+
+  assert_response :success
   end
 
   test "creates donation request successfully" do
@@ -32,20 +47,36 @@ class DonationRequestsTest < ActionDispatch::IntegrationTest
     assert_equal 1, donation_request.donation_request_events.count
   end
 
-  test "returns 404 when orphanage does not exist" do
+test "returns 404 when orphanage does not exist" do
+  admin = User.create!(
+    name: "Admin Test",
+    email: "admin-404@example.com",
+    password: "AdminTemp-2026!",
+    role: "admin",
+    orphanage: @orphanage
+  )
+
+  post login_path, params: {
+    email: admin.email,
+    password: "AdminTemp-2026!"
+  }, as: :json
+
+  assert_response :success
+
+  assert_no_difference("DonationRequest.count") do
     post donation_requests_path, params: {
       donation_request: {
         orphanage_id: 999999,
-        request_code: "REQ-TEST-002",
+        request_code: "REQ-TEST-404",
         donor_name: "Budi",
         proposed_amount: 100000
       }
     }, as: :json
-
-    assert_response :not_found
-    assert_equal "not_found",
-                 response.parsed_body.dig("error", "code")
   end
+
+  assert_response :not_found
+  assert_equal "not_found", response.parsed_body.dig("error", "code")
+end
 
   test "returns 409 when request code already exists" do
     DonationRequest.create!(

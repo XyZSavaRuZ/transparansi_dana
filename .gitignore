@@ -32,3 +32,7 @@
 /config/*.key
 
 .kamal/secrets
+
+# Temporary test output and backup files
+/request_test_output.txt
+/test/integration/donation_requests_test.rbx
