@@ -74,4 +74,5 @@ class DonationRequestCreator
   def failure(error)
     Result.new(donation_request: nil, error: error)
   end
+
 end

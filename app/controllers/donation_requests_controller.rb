@@ -1,5 +1,83 @@
 class DonationRequestsController < ApplicationController
-  before_action :authenticate_user!, only: [:create, :show, :destroy]
+  before_action :authenticate_user!, only: [
+  :index, :create, :show, :update, :destroy
+  ]
+    def index
+    scope = DonationRequest.all
+
+    unless current_user.admin?
+      scope = scope.where(orphanage_id: current_user.orphanage_id)
+    end
+
+    if params[:status].present?
+      allowed_statuses = %w[pending confirmed rejected]
+
+      unless allowed_statuses.include?(params[:status])
+        return render_invalid_query("Filter status tidak valid.")
+      end
+
+      scope = scope.where(status: params[:status])
+    end
+
+    if params[:donor_name].present?
+      unless params[:donor_name].is_a?(String)
+        return render_invalid_query("Filter nama donor tidak valid.")
+      end
+
+      scope = scope.where(
+        "donor_name ILIKE ?",
+        "%#{ActiveRecord::Base.sanitize_sql_like(params[:donor_name])}%"
+      )
+    end
+
+    allowed_sorts = %w[created_at proposed_amount]
+    sort = params[:sort].presence || "created_at"
+    direction = params[:direction].presence || "desc"
+
+    unless sort.is_a?(String) &&
+           direction.is_a?(String) &&
+           allowed_sorts.include?(sort) &&
+           %w[asc desc].include?(direction)
+      return render_invalid_query("Parameter sorting tidak valid.")
+    end
+
+    page = (params[:page].presence || "1").to_s
+    per_page = (params[:per_page].presence || "10").to_s
+
+    unless page.match?(/\A[1-9]\d*\z/) &&
+           per_page.match?(/\A[1-9]\d*\z/)
+      return render_invalid_query("Parameter pagination tidak valid.")
+    end
+
+    page = page.to_i
+    per_page = per_page.to_i
+
+    if per_page > 100
+      return render_invalid_query("Maksimum per_page adalah 100.")
+    end
+
+    total_items = scope.count
+    total_pages = (total_items.to_f / per_page).ceil
+
+    records = scope
+      .includes(:orphanage)
+      .order(sort => direction, id: :desc)
+      .offset((page - 1) * per_page)
+      .limit(per_page)
+
+    render json: {
+      status: "success",
+      data: records.map { |record|
+        DonationRequestSerializer.index_data(record)
+      },
+      pagination: {
+        page: page,
+        per_page: per_page,
+        total_pages: total_pages,
+        total_items: total_items
+      }
+    }, status: :ok
+  end
 
   def create
     attributes = donation_request_params.to_h
@@ -15,6 +93,43 @@ class DonationRequestsController < ApplicationController
              status: :created
     else
       render_error(result)
+    end
+  end
+
+  def update
+  donation_request =
+    if current_user.admin?
+      DonationRequest.find_by(id: params[:id])
+    else
+      current_user.orphanage.donation_requests.find_by(id: params[:id])
+    end
+
+  unless donation_request
+    render json: DonationRequestSerializer.error(
+      "not_found",
+      "Pengajuan donasi tidak ditemukan."
+    ), status: :not_found
+    return
+  end
+
+  if donation_request.update(donation_request_update_params)
+    render json: DonationRequestSerializer.success(donation_request),
+           status: :ok
+  else
+    if donation_request.errors.details[:request_code].any? {
+      |error| error[:error] == :taken
+    }
+      render json: DonationRequestSerializer.error(
+        "conflict",
+        "Kode pengajuan sudah digunakan."
+      ), status: :conflict
+    else
+      render json: DonationRequestSerializer.error(
+        "validation_failed",
+        "Pengajuan donasi tidak valid.",
+        details: donation_request.errors.to_hash
+        ), status: :unprocessable_entity
+     end
     end
   end
 
@@ -67,6 +182,15 @@ end
 
   private
 
+  def donation_request_update_params
+    params.require(:donation_request).permit(
+      :request_code,
+      :donor_name,
+      :donor_email,
+      :proposed_amount
+    )
+  end
+
   def donation_request_params
     params.require(:donation_request).permit(
       :orphanage_id,
@@ -75,6 +199,13 @@ end
       :donor_email,
       :proposed_amount
     )
+  end
+
+  def render_invalid_query(message)
+    render json: DonationRequestSerializer.error(
+      "invalid_query",
+      message
+    ), status: :bad_request
   end
 
   def render_error(result)

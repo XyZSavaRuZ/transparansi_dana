@@ -12,6 +12,12 @@ class DonationRequestSerializer
     }
   end
 
+  def self.index_data(donation_request)
+    success(donation_request)[:data].merge(
+      orphanage_name: donation_request.orphanage.name
+    )
+  end
+
   def self.error(code, message, details: nil)
     error = {
       code: code,
