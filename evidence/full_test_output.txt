@@ -1,0 +1,29 @@
+Running 47 tests in a single process (parallelization threshold is 50)
+Run options: --seed 51246
+
+# Running:
+
+............................................
+===== N+1 AFTER OPTIMIZATION =====
+Total SELECT events: 4
+Orphanage SELECT events: 1
+Orphanage database queries: 1
+[DATABASE] SELECT "users".* FROM "users" WHERE "users"."id" = $1 LIMIT $2
+[DATABASE] SELECT COUNT(*) FROM "donation_requests" WHERE (donor_name ILIKE $1)
+[DATABASE] SELECT "donation_requests".* FROM "donation_requests" WHERE (donor_name ILIKE $1) ORDER BY "donation_requests"."created_at" DESC, "donation_requests"."id" DESC LIMIT $2 OFFSET $3
+[DATABASE] SELECT "orphanages".* FROM "orphanages" WHERE "orphanages"."id" IN ($1, $2, $3)
+=================================
+.
+===== N+1 BEFORE OPTIMIZATION =====
+Orphanage database queries: 3
+=================================
+.
+===== SHOW QUERY MEASUREMENT =====
+Total SELECT events: 2
+DonationRequest SELECT events: 1
+Orphanage SELECT events: 0
+=================================
+.
+
+Finished in 9.692459s, 4.8491 runs/s, 20.4283 assertions/s.
+47 runs, 198 assertions, 0 failures, 0 errors, 0 skips

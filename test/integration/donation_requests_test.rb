@@ -416,4 +416,28 @@ end
     assert_equal orphanage_a.id, donation_request.orphanage_id
   end
 
+
+  test "staff cannot create donation request for another orphanage" do
+    another_orphanage = orphanages(:two)
+
+    post donation_requests_path, params: {
+      donation_request: {
+        orphanage_id: another_orphanage.id,
+        request_code: "REQ-STAFF-FORGED",
+        donor_name: "Donatur Test",
+        proposed_amount: 150000
+      }
+    }, as: :json
+
+    assert_response :created
+
+    donation_request = DonationRequest.find_by!(
+      request_code: "REQ-STAFF-FORGED"
+    )
+
+    assert_equal @orphanage.id, donation_request.orphanage_id
+    assert_not_equal another_orphanage.id,
+                     donation_request.orphanage_id
+  end
+
 end
