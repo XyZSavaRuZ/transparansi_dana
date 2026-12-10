@@ -5,12 +5,13 @@ class DonationRequestCreator
     end
   end
 
-  def self.call(params)
-    new(params).call
+  def self.call(params, request_id: nil)
+    new(params, request_id: request_id).call
   end
 
-  def initialize(params)
+  def initialize(params, request_id: nil)
     @params = params
+    @request_id = request_id
   end
 
   def call
@@ -35,6 +36,14 @@ class DonationRequestCreator
         description: "Pengajuan donasi berhasil dibuat."
       )
     end
+
+    Rails.logger.info(
+      {
+        event: "donation_request_created",
+        request_id: @request_id,
+        donation_request_id: donation_request.id
+      }.to_json
+    )
 
     Result.new(donation_request: donation_request, error: nil)
 
@@ -74,5 +83,4 @@ class DonationRequestCreator
   def failure(error)
     Result.new(donation_request: nil, error: error)
   end
-
 end

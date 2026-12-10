@@ -80,13 +80,23 @@ class DonationRequestsController < ApplicationController
   end
 
   def create
+    Rails.logger.info(
+      {
+        event: "request_received",
+        request_id: request.request_id,
+        action: "donation_requests.create"
+      }.to_json
+    )
     attributes = donation_request_params.to_h
 
     unless current_user.admin?
       attributes[:orphanage_id] = current_user.orphanage_id
     end
 
-    result = DonationRequestCreator.call(attributes)
+    result = DonationRequestCreator.call(
+      attributes,
+      request_id: request.request_id
+    )
 
     if result.success?
       render json: DonationRequestSerializer.success(result.donation_request),
