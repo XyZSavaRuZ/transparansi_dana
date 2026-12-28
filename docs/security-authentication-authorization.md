@@ -4,7 +4,7 @@
 
 Dokumen ini menjelaskan penerapan autentikasi, otorisasi,
 perlindungan sesi, CSRF, dan pengamanan parameter pada aplikasi
-Transparansi Dana berbasis Ruby on Rails.
+TrustFund ID berbasis Ruby on Rails.
 
 Alur sensitif yang menjadi fokus adalah pengelolaan
 DonationRequest (pengajuan donasi), karena alur ini membaca,

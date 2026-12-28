@@ -138,7 +138,7 @@ class DonationRequestsController < ApplicationController
         "validation_failed",
         "Pengajuan donasi tidak valid.",
         details: donation_request.errors.to_hash
-        ), status: :unprocessable_entity
+        ), status: :unprocessable_content
      end
     end
   end
@@ -237,7 +237,7 @@ end
         "validation_failed",
         "Pengajuan donasi tidak valid.",
         details: result.donation_request.errors.to_hash
-      ), status: :unprocessable_entity
+      ), status: :unprocessable_content
 
     when :internal_error
       render json: DonationRequestSerializer.error(

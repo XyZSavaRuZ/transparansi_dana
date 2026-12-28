@@ -1,0 +1,124 @@
+
+<div class="page-heading">
+  <div>
+    <h1>Detail Pengajuan Donasi</h1>
+    <p>Periksa informasi pengajuan sebelum mencatatnya sebagai donasi resmi.</p>
+  </div>
+
+  <%= link_to "Kembali ke Pengajuan",
+      donation_verifications_path,
+      class: "secondary-button" %>
+</div>
+
+<section class="content-card">
+  <div class="section-heading">
+    <h2>Informasi Pengajuan</h2>
+    <span class="status-badge status-pending">
+      <%= @donation_request.status.humanize %>
+    </span>
+  </div>
+
+  <div class="form-grid">
+    <div class="form-group">
+      <strong>Kode Pengajuan</strong>
+      <p><%= @donation_request.request_code %></p>
+    </div>
+
+    <div class="form-group">
+      <strong>Nama Donatur</strong>
+      <p><%= @donation_request.donor_name %></p>
+    </div>
+
+    <div class="form-group">
+      <strong>Email Donatur</strong>
+      <p><%= @donation_request.donor_email.presence || "-" %></p>
+    </div>
+
+    <div class="form-group">
+      <strong>Panti Asuhan</strong>
+      <p><%= @donation_request.orphanage.name %></p>
+    </div>
+
+    <div class="form-group">
+      <strong>Tanggal Donasi</strong>
+      <p>
+        <%= @donation_request.donation_date.present? ?
+            l(@donation_request.donation_date, format: :long) : "-" %>
+      </p>
+    </div>
+
+    <div class="form-group">
+      <strong>Nominal Pengajuan</strong>
+      <p>
+        <%= number_to_currency(
+          @donation_request.proposed_amount,
+          unit: "Rp ",
+          separator: ",",
+          delimiter: ".",
+          precision: 0
+        ) %>
+      </p>
+    </div>
+
+    <div class="form-group">
+      <strong>Metode Pembayaran</strong>
+      <p>
+        <%= @donation_request.payment_method.present? ?
+            @donation_request.payment_method.humanize : "-" %>
+      </p>
+    </div>
+
+    <div class="form-group form-group-full">
+      <strong>Keterangan</strong>
+      <p><%= @donation_request.description.presence || "-" %></p>
+    </div>
+  </div>
+
+
+<% if @donation_request.status == "pending" && @donation_request.donation.nil? %>
+  <% if @donation_request.orphanage.deleted_at.nil? %>
+    <div class="form-actions">
+      <%= link_to "Periksa & Input Donasi",
+          new_donation_management_path(
+            donation_request_id: @donation_request.id
+          ),
+          class: "primary-button" %>
+    </div>
+  <% else %>
+    <p>
+      Panti asuhan sedang diarsipkan. Pengajuan ini tidak dapat
+      dikonfirmasi sebelum panti aktif kembali.
+    </p>
+  <% end %>
+
+  <div class="content-card">
+    <h2>Penolakan Pengajuan</h2>
+    <p>
+      Jika pengajuan tidak dapat diterima, admin wajib mencatat
+      alasan penolakan sebagai bagian dari riwayat audit.
+    </p>
+
+    <%= form_with url: reject_donation_verification_path(@donation_request),
+                  method: :post do |form| %>
+      <div class="form-group">
+        <%= form.label :rejection_reason, "Alasan Penolakan" %>
+        <%= form.text_area :rejection_reason,
+            rows: 4,
+            required: true,
+            placeholder: "Jelaskan alasan pengajuan ini ditolak..." %>
+      </div>
+
+      <div class="form-actions">
+        <%= form.submit "Tolak Pengajuan",
+            class: "secondary-button",
+            data: {
+              turbo_confirm: "Apakah Anda yakin ingin menolak pengajuan ini?"
+            } %>
+      </div>
+    <% end %>
+  </div>
+  <% else %>
+  <p>Pengajuan ini sudah diproses dan tidak dapat diverifikasi kembali.</p>
+  <% end %>
+
+</section>

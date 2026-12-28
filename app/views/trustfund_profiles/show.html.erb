@@ -1,0 +1,261 @@
+<%
+  period = [7, 30, 365].include?(params[:period].to_i) ? params[:period].to_i : 30
+  chart = @chart_data.fetch(period)
+  max_amount = chart[:values].max.to_f
+  max_amount = 1 if max_amount.zero?
+%>
+
+<section class="profile-hero" id="beranda">
+  <div class="profile-hero-content">
+    <span class="profile-eyebrow">PROFIL LEMBAGA SOSIAL</span>
+    <h1><%= @orphanage.name %></h1>
+    <p class="profile-address">
+      <span>⌖</span> <%= @orphanage.address %>
+    </p>
+    <p class="profile-description">
+      <%= @orphanage.description.presence || "Bersama TrustFund ID, mari hadirkan transparansi dan harapan melalui kepedulian." %>
+    </p>
+
+    <div class="profile-hero-actions">
+      <a href="#donasi" class="public-primary-button">Donasi Sekarang ↗</a>
+      <a href="#transparansi" class="public-secondary-button">Lihat Transparansi</a>
+    </div>
+  </div>
+
+  <div class="profile-hero-decoration">
+    <div class="profile-decoration-icon">♡</div>
+    <span>Berbagi kebaikan, membangun harapan.</span>
+  </div>
+</section>
+
+<section class="profile-stats" id="tentang">
+  <article class="profile-stat-card">
+    <span class="profile-stat-icon">Rp</span>
+    <div>
+      <p>Total Donasi Tercatat</p>
+      <h2 class="trustfund-count-up"
+        data-count-value="<%= @total_donations.to_f %>"
+        data-count-type="currency">Rp0</h2>
+    </div>
+  </article>
+
+  <article class="profile-stat-card">
+    <span class="profile-stat-icon">↗</span>
+    <div>
+      <p>Transaksi Donasi</p>
+      <h2 class="trustfund-count-up"
+        data-count-value="<%= @total_transactions %>"
+        data-count-type="number">0</h2>
+    </div>
+  </article>
+
+  <article class="profile-stat-card">
+    <span class="profile-stat-icon">✓</span>
+    <div>
+      <p>Status Informasi</p>
+      <h2 class="profile-stat-status">Transparan</h2>
+    </div>
+  </article>
+</section>
+
+<section class="profile-section" id="transparansi">
+  <div class="profile-section-heading">
+    <div>
+      <span class="profile-eyebrow">LAPORAN DONASI</span>
+      <h2>Perkembangan Donasi</h2>
+      <p>Pantau jumlah donasi yang tercatat dari waktu ke waktu.</p>
+    </div>
+
+    <div class="profile-period-tabs" id="profile-period-tabs">
+      <a href="<%= trustfund_profile_path(@orphanage, period: 7) %>"
+         class="<%= 'active' if period == 7 %>">7 Hari</a>
+      <a href="<%= trustfund_profile_path(@orphanage, period: 30) %>"
+         class="<%= 'active' if period == 30 %>">30 Hari</a>
+      <a href="<%= trustfund_profile_path(@orphanage, period: 365) %>"
+         class="<%= 'active' if period == 365 %>">1 Tahun</a>
+    </div>
+  </div>
+
+  <div class="profile-chart-card" id="profile-chart-content">
+    <div class="profile-chart-summary">
+      <span>Total donasi pada periode ini</span>
+      <strong>
+        <%= number_to_currency(chart[:values].sum, unit: "Rp", precision: 0, delimiter: ".", separator: ",") %>
+      </strong>
+    </div>
+
+    <div class="profile-bar-chart chart-animate-pending">
+        <% chart[:values].each_with_index do |value, index| %>
+          <div class="profile-bar-column"
+               style="--bar-index: <%= index %>; --bar-delay: <%= (index * 700.0 / [chart[:values].size, 1].max).round %>ms">
+            <div class="profile-bar-track">
+              <div class="profile-bar"
+                   style="height: <%= [value.to_f / max_amount * 100, value.positive? ? 3 : 0].max %>%"
+                   title="<%= chart[:labels][index] %>: <%= number_to_currency(value, unit: 'Rp', precision: 0, delimiter: '.', separator: ',') %>">
+              </div>
+            </div>
+            <% if period == 7 || (period == 30 && index % 5 == 0) || (period == 365 && index % 60 == 0) %>
+              <span class="profile-bar-label"><%= chart[:labels][index] %></span>
+            <% end %>
+          </div>
+        <% end %>
+      </div>
+      <p class="profile-chart-note">
+        <% if chart[:values].sum.positive? %>
+          Grafik berdasarkan tanggal donasi yang tercatat.
+        <% else %>
+          Belum ada transaksi donasi pada periode ini. Grafik akan diperbarui otomatis ketika donasi tercatat.
+        <% end %>
+      </p>
+  </div>
+
+  <div class="profile-visit-card">
+    <div>
+      <span class="profile-eyebrow">ANALITIK KUNJUNGAN</span>
+      <h3>Aktivitas Pengunjung</h3>
+      <p>Statistik kunjungan halaman belum tersedia.</p>
+    </div>
+    <span class="profile-coming-soon">Belum tersedia</span>
+  </div>
+</section>
+
+<section class="profile-section" id="riwayat">
+  <div class="profile-section-heading">
+    <div>
+      <span class="profile-eyebrow">AKUNTABILITAS</span>
+      <h2>Riwayat Donasi</h2>
+      <p>Transaksi donasi yang telah dicatat oleh lembaga.</p>
+    </div>
+  </div>
+
+  <div class="profile-history-card">
+    <% if @recent_donations.any? %>
+      <div class="profile-history-table-wrap">
+        <table class="profile-history-table">
+          <thead>
+            <tr>
+              <th>Donatur</th>
+              <th>Tanggal</th>
+              <th>Metode</th>
+              <th>Nominal</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% @recent_donations.each do |donation| %>
+              <tr>
+                <td>
+                  <strong><%= donation.donor_name %></strong>
+                  <small><%= donation.donation_code %></small>
+                </td>
+                <td><%= l(donation.donation_date, format: :long) %></td>
+                <td><%= donation.payment_method %></td>
+                <td class="profile-history-amount">
+                  <%= number_to_currency(donation.amount, unit: "Rp", precision: 0, delimiter: ".", separator: ",") %>
+                </td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
+    <% else %>
+      <div class="profile-empty-state">
+        <span>♡</span>
+        <p>Belum ada riwayat donasi.</p>
+        <small>Riwayat transaksi akan muncul di sini setelah tercatat.</small>
+      </div>
+    <% end %>
+  </div>
+</section>
+
+<section class="profile-donation-section" id="donasi">
+  <div class="profile-donation-intro">
+    <span class="profile-eyebrow">ULURKAN KEBAIKAN</span>
+    <h2>Setiap Kebaikan Berarti</h2>
+    <p>
+      Dukungan Anda dapat menjadi harapan baru.
+      Kirimkan pengajuan donasi untuk <%= @orphanage.name %>.
+    </p>
+    <div class="profile-contact">
+      <% if @orphanage.phone.present? %>
+        <p>Telepon: <%= @orphanage.phone %></p>
+      <% end %>
+      <% if @orphanage.email.present? %>
+        <p>Email: <%= @orphanage.email %></p>
+      <% end %>
+    </div>
+  </div>
+
+
+<div class="profile-donation-form-card">
+  <h3>Formulir Pengajuan Donasi</h3>
+  <p>Lengkapi informasi berikut untuk mengirim pengajuan.</p>
+
+  <%= form_with scope: :donation_request,
+                url: create_trustfund_donation_request_path(@orphanage),
+                local: true do |form| %>
+
+    <div class="profile-form-field">
+      <%= form.label :donor_name, "Nama Donatur" %>
+      <%= form.text_field :donor_name,
+          required: true,
+          placeholder: "Masukkan nama donatur" %>
+    </div>
+
+    <div class="profile-form-field">
+      <%= form.label :donor_email, "Email Donatur (Opsional)" %>
+      <%= form.email_field :donor_email,
+          placeholder: "donatur@email.com" %>
+    </div>
+
+    <div class="profile-form-field">
+      <%= form.label :proposed_amount, "Nominal Donasi (Rp)" %>
+      <%= form.number_field :proposed_amount,
+          required: true,
+          min: "0.01",
+          step: "0.01",
+          placeholder: "Contoh: 500000" %>
+    </div>
+
+    <div class="profile-form-field">
+      <%= form.label :donation_date, "Tanggal Donasi" %>
+      <%= form.date_field :donation_date, required: true %>
+    </div>
+
+    <div class="profile-form-field">
+      <%= form.label :payment_method, "Metode Pembayaran" %>
+      <%= form.select :payment_method,
+          [
+            ["Transfer Bank", "transfer"],
+            ["Tunai", "cash"],
+            ["E-Wallet", "e_wallet"],
+            ["Lainnya", "other"]
+          ],
+          { prompt: "Pilih metode pembayaran" },
+          { required: true } %>
+    </div>
+
+    <div class="profile-form-field">
+      <%= form.label :description, "Keterangan (Opsional)" %>
+      <%= form.text_area :description,
+          rows: 4,
+          placeholder: "Tambahkan keterangan donasi..." %>
+    </div>
+
+    <div class="profile-form-field">
+      <label>Panti Asuhan</label>
+      <input type="text"
+             value="<%= @orphanage.name %>"
+             disabled>
+    </div>
+
+    <%= form.submit "Kirim Pengajuan Donasi ↗",
+        class: "profile-submit-button" %>
+  <% end %>
+
+  <small class="profile-form-disclaimer">
+    Informasi donasi akan diteruskan kepada pengelola untuk diverifikasi.
+    Tanggal dan metode pembayaran merupakan informasi yang Anda laporkan.
+    Formulir ini belum memproses pembayaran online.
+  </small>
+</div>
+</section>

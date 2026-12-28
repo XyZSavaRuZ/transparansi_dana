@@ -44,6 +44,23 @@ RSpec.describe DonationRequest, type: :model do
       expect(donation.errors[:donor_name]).to include("can't be blank")
     end
 
+    it "allows an empty donor email" do
+      donation = DonationRequest.new(
+        valid_attributes.merge(donor_email: "")
+      )
+
+      expect(donation).to be_valid
+    end
+
+    it "rejects an invalid donor email" do
+      donation = DonationRequest.new(
+        valid_attributes.merge(donor_email: "email-salah")
+      )
+
+      expect(donation).not_to be_valid
+      expect(donation.errors[:donor_email]).to be_present
+    end
+
     it "requires proposed_amount to be greater than zero" do
       donation = DonationRequest.new(
         valid_attributes.merge(proposed_amount: 0)

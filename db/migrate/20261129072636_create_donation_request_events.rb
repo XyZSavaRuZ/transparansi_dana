@@ -1,4 +1,4 @@
-class CreateDonationRequestEvents < ActiveRecord::Migration[8.2]
+class CreateDonationRequestEvents < ActiveRecord::Migration[8.1]
   def change
     create_table :donation_request_events do |t|
       t.references :donation_request,

@@ -36,3 +36,10 @@
 # Temporary test output and backup files
 /request_test_output.txt
 /test/integration/donation_requests_test.rbx
+
+# Local build artifacts, archives, and backups
+/dest/
+/transparansi_dana_submission*.zip
+/index.html.erb
+*.bak
+*.bak-*

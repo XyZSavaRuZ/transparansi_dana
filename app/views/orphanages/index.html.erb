@@ -1,40 +1,62 @@
 <h1>Panti Asuhan</h1>
 
-<p>
-  <%= link_to "Tambah Data", new_orphanage_path %>
-</p>
 
-<table border="1" cellpadding="10">
-  <thead>
-    <tr>
-      <th>ID</th>
-      <th>Nama Panti</th>
-      <th>Alamat</th>
-      <th>Telepon</th>
-      <th>Email</th>
-      <th>Aksi</th>
-    </tr>
-  </thead>
+<% content_for :title, "Daftar Panti Asuhan | TrustFund ID" %>
 
-  <tbody>
-    <% @orphanages.each do |orphanage| %>
-      <tr>
-        <td><%= orphanage.id %></td>
-        <td><%= orphanage.name %></td>
-        <td><%= orphanage.address %></td>
-        <td><%= orphanage.phone %></td>
-        <td><%= orphanage.email %></td>
-        <td>
-  <%= link_to "Lihat Detail", orphanage_path(orphanage) %>
+<section class="orphanage-directory">
+  <header class="directory-header">
+    <span class="directory-eyebrow">TRUSTFUND ID</span>
+    <h1>Temukan Panti Asuhan</h1>
+    <p>
+      Kenali panti asuhan yang terdaftar dan lihat transparansi
+      pengelolaan donasi sebelum menyalurkan bantuan.
+    </p>
 
-  <br><br>
-
-  <%= button_to "Hapus",
-      orphanage_path(orphanage),
-      method: :delete,
-      data: { turbo_confirm: "Yakin ingin menghapus data ini?" } %>
-</td>
-      </tr>
+    <% if current_user&.admin? %>
+      <%= link_to "Tambah Data Panti", new_orphanage_path %>
     <% end %>
-  </tbody>
-</table>
+  </header>
+
+  <div class="directory-list">
+    <% @orphanages.each do |orphanage| %>
+      <article class="directory-card">
+        <div class="directory-card-content">
+          <h2><%= orphanage.name %></h2>
+
+          <p>
+            <strong>Alamat:</strong>
+            <%= orphanage.address %>
+          </p>
+
+          <p>
+            <%= orphanage.description.presence ||
+                "Bersama TrustFund ID, mari hadirkan transparansi dan harapan melalui kepedulian." %>
+          </p>
+
+          <% if orphanage.phone.present? %>
+            <p><strong>Telepon:</strong> <%= orphanage.phone %></p>
+          <% end %>
+
+          <% if orphanage.email.present? %>
+            <p><strong>Email:</strong> <%= orphanage.email %></p>
+          <% end %>
+
+          <%= link_to "Lihat Transparansi Donasi",
+              trustfund_profile_path(orphanage),
+              class: "directory-profile-link" %>
+
+          <% if current_user&.admin? %>
+            <%= button_to "Hapus Data",
+                orphanage_path(orphanage),
+                method: :delete,
+                data: { turbo_confirm: "Yakin ingin menghapus data ini?" } %>
+          <% end %>
+        </div>
+      </article>
+    <% end %>
+
+    <% if @orphanages.empty? %>
+      <p>Belum ada panti asuhan yang terdaftar.</p>
+    <% end %>
+  </div>
+</section>

@@ -1,0 +1,72 @@
+<div class="page-heading">
+  <div>
+    <h1>Dashboard</h1>
+    <p>Ringkasan aktivitas pengajuan donasi.</p>
+  </div>
+</div>
+
+<section class="stats-grid">
+  <article class="stat-card">
+    <span class="stat-label">Total Pengajuan</span>
+    <strong class="stat-value"><%= number_with_delimiter(@total_requests) %></strong>
+  </article>
+
+  <article class="stat-card">
+    <span class="stat-label">Total Nominal Pengajuan</span>
+    <strong class="stat-value">
+      <%= number_to_currency(@total_amount, unit: "Rp ", separator: ",", delimiter: ".", precision: 0) %>
+    </strong>
+  </article>
+
+  <article class="stat-card">
+    <span class="stat-label">Menunggu</span>
+    <strong class="stat-value"><%= @status_counts.fetch("pending", 0) %></strong>
+  </article>
+
+  <article class="stat-card">
+    <span class="stat-label">Dikonfirmasi</span>
+    <strong class="stat-value"><%= @status_counts.fetch("confirmed", 0) %></strong>
+  </article>
+
+  <article class="stat-card">
+    <span class="stat-label">Ditolak</span>
+    <strong class="stat-value"><%= @status_counts.fetch("rejected", 0) %></strong>
+  </article>
+</section>
+
+<section class="content-card">
+  <div class="section-heading">
+    <h2>Pengajuan Donasi Terbaru</h2>
+  </div>
+
+  <% if @recent_requests.any? %>
+    <div class="table-wrapper">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Kode Pengajuan</th>
+            <th>Donatur</th>
+            <th>Panti Asuhan</th>
+            <th>Nominal</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% @recent_requests.each do |request| %>
+            <tr>
+              <td><%= request.request_code %></td>
+              <td><%= request.donor_name %></td>
+              <td><%= request.orphanage.name %></td>
+              <td>
+                <%= number_to_currency(request.proposed_amount, unit: "Rp ", separator: ",", delimiter: ".", precision: 0) %>
+              </td>
+              <td><span class="status-badge status-<%= request.status %>"><%= request.status.humanize %></span></td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  <% else %>
+    <p class="empty-state">Belum ada pengajuan donasi.</p>
+  <% end %>
+</section>

@@ -1,0 +1,74 @@
+<div class="page-heading">
+  <div>
+    <h1>Daftar Donasi</h1>
+    <p>Data donasi yang telah diterima dan dicatat dalam sistem.</p>
+  </div>
+
+  <%= link_to "＋ Input Donasi",
+      new_donation_management_path,
+      class: "primary-button" %>
+</div>
+
+<section class="content-card">
+  <div class="section-heading">
+    <h2>Data Donasi</h2>
+    <span class="record-count">
+      <%= @donations.count %> data donasi
+    </span>
+  </div>
+
+  <% if @donations.any? %>
+    <div class="table-wrapper">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Kode Donasi</th>
+            <th>Donatur</th>
+            <th>Panti Asuhan</th>
+            <th>Tanggal</th>
+            <th>Nominal</th>
+            <th>Metode Pembayaran</th>
+            <th>Keterangan</th>
+          </tr>
+        </thead>
+
+        <tbody>
+          <% @donations.each do |donation| %>
+            <tr>
+              <td><strong><%= donation.donation_code %></strong></td>
+              <td>
+                <%= donation.donor_name %>
+                <% if donation.donor_email.present? %>
+                  <small class="table-subtext"><%= donation.donor_email %></small>
+                <% end %>
+              </td>
+              <td><%= donation.orphanage.name %></td>
+              <td><%= l(donation.donation_date, format: :long) %></td>
+              <td>
+                <strong>
+                  <%= number_to_currency(
+                    donation.amount,
+                    unit: "Rp ",
+                    separator: ",",
+                    delimiter: ".",
+                    precision: 0
+                  ) %>
+                </strong>
+              </td>
+              <td><%= donation.payment_method.humanize %></td>
+              <td><%= donation.description.presence || "-" %></td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  <% else %>
+    <div class="empty-state">
+      <h3>Belum Ada Data Donasi</h3>
+      <p>Data donasi yang masuk akan ditampilkan di halaman ini.</p>
+      <%= link_to "Input Donasi Pertama",
+          new_donation_management_path,
+          class: "primary-button" %>
+    </div>
+  <% end %>
+</section>

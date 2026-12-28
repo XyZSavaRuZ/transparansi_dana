@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title><%= content_for?(:title) ? yield(:title) : "Daftar Panti Asuhan | TrustFund ID" %></title>
+  <meta name="description" content="Temukan panti asuhan dan salurkan donasi melalui TrustFund ID.">
+  <%= csrf_meta_tags %>
+  <%= csp_meta_tag %>
+  <link rel="stylesheet" href="/stylesheets/application.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+</head>
+
+<body class="public-body">
+  <aside class="public-navbar">
+    <div class="public-nav-inner">
+      <a href="<%= orphanages_path %>" class="public-brand">
+        <img src="/images/trustfund-logo.png"
+             alt="Logo TrustFund ID"
+             class="public-brand-logo">
+        <span class="public-brand-name"><span class="brand-green">T</span>rust<span class="brand-green">F</span>und <span class="brand-id">ID</span></span>
+      </a>
+
+      <div class="public-sidebar-label">MENU UTAMA</div>
+
+      <nav class="public-nav-links" aria-label="Navigasi utama">
+        <a href="<%= orphanages_path %>" class="<%= current_page?(orphanages_path) ? 'active' : '' %>">
+          Daftar Panti
+        </a>
+        <a href="<%= login_path %>">
+          Login Admin
+        </a>
+      </nav>
+
+      <div class="public-sidebar-footer">
+        <div class="public-sidebar-footer-line"></div>
+        <strong>TrustFund ID</strong>
+        <p>Transparansi membangun kepercayaan. Bersama, hadirkan harapan.</p>
+        <span>© <%= Date.current.year %> TrustFund ID</span>
+      </div>
+    </div>
+  </aside>
+
+  <main class="public-main">
+    <% if notice.present? %>
+      <div class="public-flash public-flash-success"><%= notice %></div>
+    <% end %>
+
+    <% if alert.present? %>
+      <div class="public-flash public-flash-error"><%= alert %></div>
+    <% end %>
+
+    <%= yield %>
+  </main>
+</body>
+</html>

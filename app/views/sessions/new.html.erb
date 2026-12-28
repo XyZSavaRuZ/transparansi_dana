@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Login | TrustFund ID</title>
+  <%= csrf_meta_tags %>
+  <link rel="stylesheet" href="/stylesheets/application.css">
+</head>
+<body>
+<div class="login-page">
+  <div class="login-card">
+    <div class="login-brand">
+      <div class="brand-icon">TF</div>
+      <h1>TrustFund ID</h1>
+      <p>Managing Trust, Delivering Hope.</p>
+    </div>
+
+    <div class="login-heading">
+      <h2>Selamat Datang</h2>
+      <p>Silakan masuk menggunakan akun Anda.</p>
+    </div>
+
+    <form id="login-form">
+      <div class="form-group">
+        <label for="email">Alamat Email</label>
+        <input
+          type="email"
+          id="email"
+          name="email"
+          placeholder="nama@email.com"
+          autocomplete="username"
+          required
+        >
+      </div>
+
+      <div class="form-group">
+        <label for="password">Password</label>
+        <input
+          type="password"
+          id="password"
+          name="password"
+          placeholder="Masukkan password"
+          autocomplete="current-password"
+          required
+        >
+      </div>
+
+      <p id="login-error" class="login-error" role="alert"></p>
+
+      <button type="submit" class="login-button">
+        Masuk
+      </button>
+    </form>
+
+    <div class="login-footer">
+      TrustFund ID &copy; <%= Date.current.year %>
+    </div>
+  </div>
+</div>
+
+<script>
+  document.getElementById("login-form").addEventListener("submit", async function(event) {
+    event.preventDefault();
+
+    const errorElement = document.getElementById("login-error");
+    const button = this.querySelector("button");
+
+    errorElement.textContent = "";
+    button.disabled = true;
+    button.textContent = "Memproses...";
+
+    try {
+      const response = await fetch("/login", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Accept": "application/json",
+          "X-CSRF-Token": document.querySelector('meta[name="csrf-token"]').content
+        },
+        body: JSON.stringify({
+          email: document.getElementById("email").value,
+          password: document.getElementById("password").value
+        })
+      });
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(result.error?.message || "Login gagal.");
+      }
+
+      window.location.href = "/dashboard";
+    } catch (error) {
+      errorElement.textContent = error.message;
+    } finally {
+      button.disabled = false;
+      button.textContent = "Masuk";
+    }
+  });
+</script>
+</body>
+</html>

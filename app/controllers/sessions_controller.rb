@@ -1,10 +1,12 @@
-
 class SessionsController < ApplicationController
+  def new
+    render layout: false
+  end
 
   def create
     user = User.find_by(email: params[:email]&.downcase&.strip)
 
-    if user&.authenticate(params[:password])
+    if user&.authenticate(params[:password]) && user.admin?
       reset_session
 
       session[:user_id] = user.id
@@ -33,14 +35,17 @@ class SessionsController < ApplicationController
 
   def destroy
     user = current_user
-
     user&.increment!(:auth_version)
 
     reset_session
 
-    render json: {
-      status: "success",
-      message: "Logout berhasil."
-    }, status: :ok
+    if request.format.html?
+      redirect_to login_path, notice: "Logout berhasil."
+    else
+      render json: {
+        status: "success",
+        message: "Logout berhasil."
+      }, status: :ok
+    end
   end
 end

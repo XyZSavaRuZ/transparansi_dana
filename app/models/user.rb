@@ -1,7 +1,7 @@
 class User < ApplicationRecord
   has_secure_password
 
-  belongs_to :orphanage
+  belongs_to :orphanage, optional: true
 
   ROLES = %w[admin staff].freeze
 
@@ -10,10 +10,10 @@ class User < ApplicationRecord
   validates :role, presence: true, inclusion: { in: ROLES }
 
   def admin?
-  role == "admin"
-end
+    role == "admin"
+  end
 
-def staff?
-  role == "staff"
-end
+  def staff?
+    role == "staff"
+  end
 end

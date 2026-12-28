@@ -1,6 +1,6 @@
-# Transparansi Dana
+# TrustFund ID
 
-Aplikasi **Transparansi Dana** merupakan aplikasi berbasis Ruby on Rails untuk mengelola data panti asuhan dan permintaan donasi secara terstruktur, aman, dan transparan.
+Aplikasi **TrustFund ID** merupakan aplikasi berbasis Ruby on Rails untuk mengelola data panti asuhan dan permintaan donasi secara terstruktur, aman, dan transparan.
 
 Project ini dikembangkan sebagai capstone project dengan fokus pada implementasi CRUD, pagination, optimasi database, autentikasi, otorisasi berbasis peran, serta pengujian keamanan.
 
@@ -236,6 +236,6 @@ test/
 
 ---
 
-**Project:** Transparansi Dana
+**Project:** TrustFund ID
 **Repository:** https://github.com/XyZSavaRuZ/transparansi_dana
 **Framework:** Ruby on Rails

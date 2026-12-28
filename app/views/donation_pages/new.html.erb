@@ -1,0 +1,136 @@
+<div class="page-heading">
+  <div>
+    <h1>Input Donasi</h1>
+    <p>Catat donasi yang telah diterima oleh panti asuhan.</p>
+  </div>
+
+  <%= link_to "Kembali ke Daftar",
+      donation_management_path,
+      class: "secondary-button" %>
+</div>
+
+<section class="content-card form-card">
+  <div class="section-heading">
+    <h2>Formulir Donasi</h2>
+    <p>Lengkapi informasi donasi dengan benar.</p>
+  </div>
+
+  <% if @donation_request %>
+    <div class="content-card">
+      <strong>Verifikasi Pengajuan Publik</strong>
+      <p>
+        Kode pengajuan:
+        <strong><%= @donation_request.request_code %></strong>
+      </p>
+      <p>
+        Periksa kembali seluruh data sebelum menyimpan donasi resmi.
+      </p>
+    </div>
+  <% end %>
+
+  <%= form_with model: @donation,
+      url: create_donation_management_path,
+      method: :post,
+      local: true do |form| %>
+
+    <% if @donation_request %>
+      <%= hidden_field_tag :donation_request_id, @donation_request.id %>
+    <% end %>
+
+    <% if @donation.errors.any? %>
+      <div class="form-errors">
+        <strong>Data belum dapat disimpan:</strong>
+        <ul>
+          <% @donation.errors.full_messages.each do |message| %>
+            <li><%= message %></li>
+          <% end %>
+        </ul>
+      </div>
+    <% end %>
+
+    <div class="form-grid">
+      <div class="form-group">
+        <%= form.label :donation_code, "Kode Donasi" %>
+        <%= form.text_field :donation_code,
+            placeholder: "Contoh: DON-2026-001",
+            required: true %>
+      </div>
+
+      <div class="form-group">
+        <%= form.label :donation_date, "Tanggal Donasi" %>
+        <%= form.date_field :donation_date, required: true %>
+      </div>
+
+      <div class="form-group">
+        <%= form.label :donor_name, "Nama Donatur" %>
+        <%= form.text_field :donor_name,
+            placeholder: "Masukkan nama donatur",
+            required: true %>
+      </div>
+
+      <div class="form-group">
+        <%= form.label :donor_email, "Email Donatur (Opsional)" %>
+        <%= form.email_field :donor_email,
+            placeholder: "donatur@email.com" %>
+      </div>
+
+      <div class="form-group">
+        <%= form.label :amount, "Nominal Donasi (Rp)" %>
+        <%= form.number_field :amount,
+            min: "0.01",
+            step: "0.01",
+            placeholder: "Contoh: 500000",
+            required: true %>
+      </div>
+
+      <div class="form-group">
+        <%= form.label :payment_method, "Metode Pembayaran" %>
+        <%= form.select :payment_method,
+            [
+              ["Transfer Bank", "transfer"],
+              ["Tunai", "cash"],
+              ["E-Wallet", "e_wallet"],
+              ["Lainnya", "other"]
+            ],
+            { prompt: "Pilih metode pembayaran" },
+            { required: true } %>
+      </div>
+
+      <div class="form-group form-group-full">
+        <%= form.label :orphanage_id, "Panti Asuhan" %>
+
+        <% if current_user.admin? %>
+          <%= form.collection_select :orphanage_id,
+              @orphanages,
+              :id,
+              :name,
+              { prompt: "Pilih panti asuhan" },
+              { required: true } %>
+        <% else %>
+          <%= form.hidden_field :orphanage_id,
+              value: current_user.orphanage_id %>
+
+          <input type="text"
+                 value="<%= current_user.orphanage.name %>"
+                 disabled>
+        <% end %>
+      </div>
+
+      <div class="form-group form-group-full">
+        <%= form.label :description, "Keterangan (Opsional)" %>
+        <%= form.text_area :description,
+            rows: 4,
+            placeholder: "Tambahkan keterangan donasi..." %>
+      </div>
+    </div>
+
+    <div class="form-actions">
+      <%= link_to "Batal",
+          donation_management_path,
+          class: "secondary-button" %>
+
+      <%= form.submit "Simpan Donasi",
+          class: "primary-button" %>
+    </div>
+  <% end %>
+</section>

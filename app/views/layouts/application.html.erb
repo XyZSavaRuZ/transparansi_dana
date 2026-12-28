@@ -1,0 +1,127 @@
+
+<!DOCTYPE html>
+<html lang="id">
+  <head>
+    <title>TrustFund ID</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="TrustFund ID - Donation Management System untuk pengelolaan donasi panti asuhan">
+    <%= csrf_meta_tags %>
+    <%= csp_meta_tag %>
+    <link rel="stylesheet" href="/stylesheets/application.css">
+  </head>
+
+  <body>
+    <div class="app-shell">
+      <aside class="sidebar">
+        <div class="brand">
+          <div class="brand-icon">TF</div>
+          <div>
+            <strong>TrustFund ID</strong>
+            <span>Donation Management</span>
+          </div>
+        </div>
+
+        <nav class="sidebar-nav">
+          <span class="nav-label">MENU UTAMA</span>
+
+          <%= link_to "Dashboard",
+              dashboard_path,
+              class: "nav-link #{current_page?(dashboard_path) ? 'active' : ''}" %>
+
+          <span class="nav-link nav-disabled">
+            Pengajuan Donasi
+            <small>Segera hadir</small>
+          </span>
+
+          <%= link_to "Data Panti Asuhan",
+              orphanages_path,
+              class: "nav-link #{current_page?(orphanages_path) ? 'active' : ''}" %>
+
+          <div class="nav-group">
+            <span class="nav-group-title">Donasi</span>
+
+            <%= link_to "Input Donasi",
+                new_donation_management_path,
+                class: "nav-link nav-sub-link #{current_page?(new_donation_management_path) ? 'active' : ''}" %>
+
+            <%= link_to "Daftar Donasi",
+                donation_management_path,
+                class: "nav-link nav-sub-link #{current_page?(donation_management_path) ? 'active' : ''}" %>
+          </div>
+
+          <span class="nav-link nav-disabled">
+            Permintaan Dana
+            <small>Segera hadir</small>
+          </span>
+
+          <span class="nav-link nav-disabled">
+            Penyaluran Dana
+            <small>Segera hadir</small>
+          </span>
+
+          <span class="nav-link nav-disabled">
+            Transaksi
+            <small>Segera hadir</small>
+          </span>
+
+          <span class="nav-link nav-disabled">
+            Riwayat Blockchain
+            <small>Segera hadir</small>
+          </span>
+
+          <span class="nav-link nav-disabled">
+            Laporan
+            <small>Segera hadir</small>
+          </span>
+
+          <% if current_user.admin? %>
+            <span class="nav-link nav-disabled">
+              Pengaturan
+              <small>Segera hadir</small>
+            </span>
+          <% end %>
+        </nav>
+
+        <div class="sidebar-account">
+          <div class="account-info">
+            <strong><%= current_user.name %></strong>
+            <span><%= current_user.role.humanize %></span>
+          </div>
+
+          <%= button_to "Logout",
+              logout_path,
+              method: :delete,
+              class: "logout-button",
+              form: { class: "logout-form" },
+              data: { turbo_confirm: "Apakah Anda yakin ingin logout?" } %>
+        </div>
+
+        <div class="sidebar-footer">
+          <span>TrustFund ID</span>
+          <small>Versi awal</small>
+        </div>
+      </aside>
+
+      <main class="main-content">
+        <header class="topbar">
+          <div>
+            <span class="topbar-eyebrow">MANAJEMEN DONASI</span>
+            <h1>TrustFund ID</h1>
+          </div>
+        </header>
+
+        <section class="page-content">
+          <% if notice.present? %>
+            <div class="notice-message"><%= notice %></div>
+          <% end %>
+
+          <% if alert.present? %>
+            <div class="alert-message"><%= alert %></div>
+          <% end %>
+
+          <%= yield %>
+        </section>
+      </main>
+    </div>
+  </body>
+</html>

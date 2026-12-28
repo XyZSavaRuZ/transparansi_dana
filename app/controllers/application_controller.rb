@@ -23,9 +23,10 @@ class ApplicationController < ActionController::Base
       (now - authenticated_at) <= SESSION_TTL.to_i
 
     valid_session =
-      user.present? &&
-      session_version == user.auth_version &&
-      valid_timestamp
+     user.present? &&
+     user.admin? &&
+     session_version == user.auth_version &&
+     valid_timestamp
 
     unless valid_session
       reset_session if session[:user_id].present?
@@ -39,12 +40,16 @@ class ApplicationController < ActionController::Base
   def authenticate_user!
     return if current_user
 
-    render json: {
-      status: "error",
-      error: {
-        code: "unauthorized",
-        message: "Silakan login terlebih dahulu."
-      }
-    }, status: :unauthorized
+    if request.format.html?
+      redirect_to login_path
+    else
+      render json: {
+        status: "error",
+        error: {
+          code: "unauthorized",
+          message: "Silakan login terlebih dahulu."
+        }
+      }, status: :unauthorized
+    end
   end
 end

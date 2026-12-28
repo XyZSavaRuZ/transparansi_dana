@@ -1,0 +1,94 @@
+<div class="page-heading">
+  <div>
+    <h1>Pengajuan Donasi</h1>
+    <p>Periksa pengajuan donasi masyarakat sebelum dicatat sebagai donasi resmi.</p>
+  </div>
+
+  <span class="record-count">
+    <%= @donation_requests.count %> pengajuan menunggu
+  </span>
+</div>
+
+<section class="content-card">
+  <div class="section-heading">
+    <h2>Pengajuan Menunggu Verifikasi</h2>
+  </div>
+
+  <% if @donation_requests.any? %>
+    <div class="table-wrapper">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Kode Pengajuan</th>
+            <th>Donatur</th>
+            <th>Panti Asuhan</th>
+            <th>Tanggal Donasi</th>
+            <th>Nominal</th>
+            <th>Metode</th>
+            <th>Status</th>
+            <th>Aksi</th>
+          </tr>
+        </thead>
+
+        <tbody>
+          <% @donation_requests.each do |request| %>
+            <tr>
+              <td>
+                <strong>
+		 <%= link_to request.request_code,		donation_verification_path(request),
+	         class: "secondary-button" %>
+                 </strong>
+              </td>
+
+              <td>
+                <%= request.donor_name %>
+                <% if request.donor_email.present? %>
+                  <small class="table-subtext">
+                    <%= request.donor_email %>
+                  </small>
+                <% end %>
+              </td>
+
+              <td><%= request.orphanage.name %></td>
+
+              <td>
+                <%= request.donation_date.present? ? l(request.donation_date, format: :long) : "-" %>
+              </td>
+
+              <td>
+                <strong>
+                  <%= number_to_currency(
+                    request.proposed_amount,
+                    unit: "Rp ",
+                    separator: ",",
+                    delimiter: ".",
+                    precision: 0
+                  ) %>
+                </strong>
+              </td>
+
+              <td>
+                <%= request.payment_method.present? ? request.payment_method.humanize : "-" %>
+              </td>
+
+              <td>
+                <span class="status-badge status-pending">Menunggu</span>
+              </td>
+
+              <td>
+                <%= link_to "Periksa & Input",
+                    new_donation_management_path(donation_request_id: request.id),
+                    class: "secondary-button" %>
+              </td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  <% else %>
+    <div class="empty-state">
+      <h3>Belum Ada Pengajuan Menunggu</h3>
+      <p>Pengajuan donasi baru dari masyarakat akan muncul di sini.</p>
+    </div>
+  <% end %>
+</section>

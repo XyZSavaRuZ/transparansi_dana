@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title><%= content_for?(:title) ? yield(:title) : "TrustFund ID - Transparansi Donasi" %></title>
+  <%= csrf_meta_tags %>
+  <%= csp_meta_tag %>
+  <link rel="stylesheet" href="/stylesheets/application.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+</head>
+<body class="public-body">
+  <div id="trustfund-scroll-progress" class="trustfund-scroll-progress" aria-hidden="true"></div>
+
+  <div id="trustfund-preloader" class="trustfund-preloader" aria-label="Memuat TrustFund ID">
+    <div class="shimmer-brand" aria-hidden="true">
+      <span class="shimmer-green">T</span><span class="shimmer-light">rust</span><span class="shimmer-green">F</span><span class="shimmer-light">und</span><span class="shimmer-id"> ID</span>
+    </div>
+  </div>
+
+
+  <aside class="public-navbar">
+    <div class="public-nav-inner">
+
+      <a href="#beranda" class="public-brand">
+        <img src="/images/trustfund-logo.png"
+             alt="Logo TrustFund ID"
+             class="public-brand-logo">
+        <span class="public-brand-name"><span class="brand-green">T</span>rust<span class="brand-green">F</span>und <span class="brand-id">ID</span></span>
+      </a>
+
+      <div class="public-sidebar-label">MENU UTAMA</div>
+
+      <nav class="public-nav-links" aria-label="Navigasi utama">
+        <a href="#beranda" class="active">Beranda</a>
+        <a href="#tentang">Tentang Kami</a>
+        <a href="#transparansi">Transparansi</a>
+        <a href="#riwayat">Riwayat Donasi</a>
+      </nav>
+
+      <a href="#donasi" class="public-nav-button">
+        Donasi Sekarang <span>↗</span>
+      </a>
+
+      <div class="public-sidebar-footer">
+        <div class="public-sidebar-footer-line"></div>
+        <strong>TrustFund ID</strong>
+        <p>Transparansi membangun kepercayaan. Bersama, hadirkan harapan.</p>
+        <span>© <%= Date.current.year %> TrustFund ID</span>
+      </div>
+
+    </div>
+  </aside>
+
+  <main class="public-main">
+
+    <% if notice.present? %>
+      <div class="public-flash public-flash-success"><%= notice %></div>
+    <% end %>
+
+    <% if alert.present? %>
+      <div class="public-flash public-flash-error"><%= alert %></div>
+    <% end %>
+
+    <%= yield %>
+
+  </main>
+
+
+  <script>
+    (() => {
+      const minimumLoadingTime = 3000;
+      const loadingStartedAt = Date.now();
+      let pageLoaded = document.readyState === "complete";
+
+      const hidePreloader = () => {
+        if (!pageLoaded) return;
+
+        const elapsed = Date.now() - loadingStartedAt;
+        const remaining = Math.max(0, minimumLoadingTime - elapsed);
+
+        setTimeout(() => {
+          const preloader = document.getElementById("trustfund-preloader");
+          if (!preloader || preloader.dataset.hiding === "true") return;
+
+          preloader.dataset.hiding = "true";
+          preloader.classList.add("is-hidden");
+
+          setTimeout(() => preloader.remove(), 600);
+        }, remaining);
+      };
+
+      if (!pageLoaded) {
+        window.addEventListener("load", () => {
+          pageLoaded = true;
+          hidePreloader();
+        }, { once: true });
+      } else {
+        hidePreloader();
+      }
+
+      setTimeout(() => {
+        pageLoaded = true;
+        hidePreloader();
+      }, 8000);
+    })();
+  </script>
+\n
+  <script>
+    (() => {
+      const progress = document.getElementById("trustfund-scroll-progress");
+      const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+      const updateProgress = () => {
+        if (!progress) return;
+
+        const scrollableHeight =
+          document.documentElement.scrollHeight - window.innerHeight;
+
+        const percentage = scrollableHeight > 0
+          ? (window.scrollY / scrollableHeight) * 100
+          : 0;
+
+        progress.style.width = `${Math.min(100, Math.max(0, percentage))}%`;
+      };
+
+      window.addEventListener("scroll", updateProgress, { passive: true });
+      window.addEventListener("resize", updateProgress);
+      updateProgress();
+
+      const revealItems = document.querySelectorAll(
+        ".profile-hero-content, .profile-hero-decoration, " +
+        ".profile-stats, .profile-section, .profile-donation-section"
+      );
+
+      if (reducedMotion || !("IntersectionObserver" in window)) {
+        revealItems.forEach(item => item.classList.add("is-visible"));
+        return;
+      }
+
+      revealItems.forEach(item => item.classList.add("scroll-reveal"));
+
+      const revealObserver = new IntersectionObserver((entries, observer) => {
+        entries.forEach(entry => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add("is-visible");
+            observer.unobserve(entry.target);
+          }
+        });
+      }, {
+        threshold: 0.12,
+        rootMargin: "0px 0px -35px 0px"
+      });
+
+      revealItems.forEach(item => revealObserver.observe(item));
+    })();
+  </script>
+
+
+  <script id="trustfund-active-navigation">
+  (() => {
+    const navLinks = document.querySelectorAll(
+      ".public-nav-links a[href^='#']"
+    );
+
+    const sections = Array.from(navLinks)
+      .map(link => document.querySelector(link.getAttribute("href")))
+      .filter(Boolean);
+
+    const reducedMotion = window.matchMedia(
+      "(prefers-reduced-motion: reduce)"
+    ).matches;
+
+    let animationFrame = null;
+
+    const setActiveLink = (sectionId) => {
+      navLinks.forEach(link => {
+        const active = link.getAttribute("href") === `#${sectionId}`;
+
+        link.classList.toggle("active", active);
+
+        if (active) {
+          link.setAttribute("aria-current", "location");
+        } else {
+          link.removeAttribute("aria-current");
+        }
+      });
+    };
+
+    const easeInOutCubic = (progress) => {
+      return progress < 0.5
+        ? 4 * progress * progress * progress
+        : 1 - Math.pow(-2 * progress + 2, 3) / 2;
+    };
+
+    const floatingScrollTo = (target) => {
+      if (animationFrame) {
+        cancelAnimationFrame(animationFrame);
+        animationFrame = null;
+      }
+
+      const startPosition = window.scrollY;
+      const targetPosition = Math.max(
+        0,
+        target.getBoundingClientRect().top + window.scrollY - 28
+      );
+
+      const distance = targetPosition - startPosition;
+
+      if (reducedMotion || Math.abs(distance) < 2) {
+        window.scrollTo(0, targetPosition);
+        return;
+      }
+
+      const duration = Math.min(
+        1500,
+        Math.max(750, Math.abs(distance) * 0.65)
+      );
+
+      let startTime = null;
+
+      const animate = (currentTime) => {
+        if (startTime === null) startTime = currentTime;
+
+        const elapsed = currentTime - startTime;
+        const progress = Math.min(elapsed / duration, 1);
+        const easedProgress = easeInOutCubic(progress);
+
+        window.scrollTo(
+          0,
+          startPosition + distance * easedProgress
+        );
+
+        if (progress < 1) {
+          animationFrame = requestAnimationFrame(animate);
+        } else {
+          animationFrame = null;
+          window.scrollTo(0, targetPosition);
+        }
+      };
+
+      animationFrame = requestAnimationFrame(animate);
+    };
+
+    if ("IntersectionObserver" in window) {
+      const observer = new IntersectionObserver(entries => {
+        const visible = entries
+          .filter(entry => entry.isIntersecting)
+          .sort((a, b) => b.intersectionRatio - a.intersectionRatio);
+
+        if (visible.length) {
+          setActiveLink(visible[0].target.id);
+        }
+      }, {
+        rootMargin: "-20% 0px -55% 0px",
+        threshold: [0, 0.15, 0.35, 0.6]
+      });
+
+      sections.forEach(section => observer.observe(section));
+    }
+
+    navLinks.forEach(link => {
+      link.addEventListener("click", event => {
+        const target = document.querySelector(link.getAttribute("href"));
+
+        if (!target) return;
+
+        event.preventDefault();
+
+        floatingScrollTo(target);
+        history.replaceState(null, "", link.getAttribute("href"));
+        setActiveLink(target.id);
+      });
+    });
+
+    const donationButton = document.querySelector(".public-nav-button");
+
+    if (donationButton) {
+      donationButton.addEventListener("click", event => {
+        const target = document.querySelector("#donasi");
+
+        if (!target) return;
+
+        event.preventDefault();
+
+        floatingScrollTo(target);
+        history.replaceState(null, "", "#donasi");
+      });
+    }
+  })();
+</script>
+
+
+<script id="trustfund-floating-parallax">
+(() => {
+  const decoration = document.querySelector(".profile-hero-decoration");
+  const hero = document.querySelector(".profile-hero");
+
+  if (!decoration || !hero) return;
+
+  const reducedMotion = window.matchMedia(
+    "(prefers-reduced-motion: reduce)"
+  ).matches;
+
+  if (reducedMotion || window.innerWidth <= 760) return;
+
+  let ticking = false;
+
+  const updateParallax = () => {
+    const rect = hero.getBoundingClientRect();
+    const viewportHeight = window.innerHeight;
+
+    if (rect.bottom < 0 || rect.top > viewportHeight) {
+      decoration.style.setProperty("--hero-parallax-y", "0px");
+      ticking = false;
+      return;
+    }
+
+    const heroCenter = rect.top + rect.height / 2;
+    const distanceFromCenter = (viewportHeight / 2) - heroCenter;
+    const movement = Math.max(-22, Math.min(22, distanceFromCenter * 0.045));
+
+    decoration.style.setProperty(
+      "--hero-parallax-y",
+      `${movement.toFixed(2)}px`
+    );
+
+    ticking = false;
+  };
+
+  const requestUpdate = () => {
+    if (ticking) return;
+    ticking = true;
+    requestAnimationFrame(updateParallax);
+  };
+
+  window.addEventListener("scroll", requestUpdate, { passive: true });
+  window.addEventListener("resize", requestUpdate);
+
+  requestUpdate();
+})();
+</script>
+
+<script id="trustfund-chart-animation">
+(() => {
+  const chart = document.querySelector(".profile-bar-chart");
+  if (!chart) return;
+
+  if (!("IntersectionObserver" in window)) {
+    chart.classList.remove("chart-animate-pending");
+    chart.classList.add("chart-animate-visible");
+    return;
+  }
+
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach((entry) => {
+      if (!entry.isIntersecting) return;
+
+      chart.classList.remove("chart-animate-pending");
+      chart.classList.add("chart-animate-visible");
+      observer.disconnect();
+    });
+  }, {
+    threshold: 0.15
+  });
+
+  observer.observe(chart);
+})();
+</script>
+
+
+<script id="trustfund-period-switcher">
+(() => {
+  const tabs = document.querySelector("#profile-period-tabs");
+  const chartCard = document.querySelector("#profile-chart-content");
+
+  if (!tabs || !chartCard) return;
+
+  let activeRequest = null;
+
+  const animateChart = (chart) => {
+    if (!chart) return;
+
+    chart.classList.remove("chart-animate-visible");
+    chart.classList.add("chart-animate-pending");
+
+    if (!("IntersectionObserver" in window)) {
+      chart.classList.remove("chart-animate-pending");
+      chart.classList.add("chart-animate-visible");
+      return;
+    }
+
+    const observer = new IntersectionObserver((entries) => {
+      if (!entries.some(entry => entry.isIntersecting)) return;
+
+      chart.classList.remove("chart-animate-pending");
+      chart.classList.add("chart-animate-visible");
+      observer.disconnect();
+    }, {
+      threshold: 0.15
+    });
+
+    observer.observe(chart);
+  };
+
+  tabs.addEventListener("click", async (event) => {
+    const link = event.target.closest("a");
+
+    if (!link || !tabs.contains(link)) return;
+
+    event.preventDefault();
+
+    if (link.classList.contains("active")) return;
+
+    if (activeRequest) activeRequest.abort();
+
+    const controller = new AbortController();
+    activeRequest = controller;
+
+    chartCard.setAttribute("aria-busy", "true");
+
+    try {
+      const response = await fetch(link.href, {
+        credentials: "same-origin",
+        signal: controller.signal,
+        headers: {
+          "X-Requested-With": "XMLHttpRequest"
+        }
+      });
+
+      if (!response.ok) {
+        throw new Error("Gagal mengambil data diagram.");
+      }
+
+      const html = await response.text();
+      const documentResponse = new DOMParser().parseFromString(
+        html,
+        "text/html"
+      );
+
+      const newTabs = documentResponse.querySelector(
+        "#profile-period-tabs"
+      );
+
+      const newChart = documentResponse.querySelector(
+        "#profile-chart-content"
+      );
+
+      if (!newTabs || !newChart) {
+        throw new Error("Elemen diagram tidak ditemukan.");
+      }
+
+      // Beri kesempatan diagram lama melakukan fade-out.
+      chartCard.classList.add("is-switching");
+
+      await new Promise(resolve => setTimeout(resolve, 380));
+
+      if (controller.signal.aborted) return;
+
+      tabs.innerHTML = newTabs.innerHTML;
+      chartCard.innerHTML = newChart.innerHTML;
+
+      history.replaceState({}, "", link.href);
+
+      // Mulai fade-in setelah diagram baru terpasang.
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          chartCard.classList.remove("is-switching");
+        });
+      });
+
+      animateChart(
+        chartCard.querySelector(".profile-bar-chart")
+      );
+
+    } catch (error) {
+      chartCard.classList.remove("is-switching");
+
+      if (error.name === "AbortError") return;
+
+      console.error("Pergantian periode diagram gagal:", error);
+      window.location.assign(link.href);
+    } finally {
+      if (activeRequest === controller) {
+        activeRequest = null;
+        chartCard.removeAttribute("aria-busy");
+      }
+    }
+  });
+})();
+</script>
+
+
+
+<script id="trustfund-count-up">
+(() => {
+  const counters = document.querySelectorAll(".trustfund-count-up");
+  if (!counters.length) return;
+
+  const reducedMotion = window.matchMedia(
+    "(prefers-reduced-motion: reduce)"
+  ).matches;
+
+  const formatNumber = (value, type) => {
+    const formatted = Math.round(value).toLocaleString("id-ID");
+
+    return type === "currency" ? `Rp${formatted}` : formatted;
+  };
+
+  const startCounter = (counter) => {
+    if (counter.dataset.countStarted === "true") return;
+
+    counter.dataset.countStarted = "true";
+
+    const target = Number(counter.dataset.countValue || 0);
+    const type = counter.dataset.countType;
+
+    if (!Number.isFinite(target) || target <= 0 || reducedMotion) {
+      counter.textContent = formatNumber(Math.max(0, target || 0), type);
+      return;
+    }
+
+    const duration = 2000;
+    let startTime = null;
+
+    const animate = (currentTime) => {
+      if (startTime === null) startTime = currentTime;
+
+      const progress = Math.min((currentTime - startTime) / duration, 1);
+      const easedProgress = 1 - Math.pow(1 - progress, 4);
+      const currentValue = target * easedProgress;
+
+      counter.textContent = formatNumber(currentValue, type);
+
+      if (progress < 1) {
+        requestAnimationFrame(animate);
+      } else {
+        counter.textContent = formatNumber(target, type);
+      }
+    };
+
+    requestAnimationFrame(animate);
+  };
+
+  if (reducedMotion || !("IntersectionObserver" in window)) {
+    counters.forEach(startCounter);
+    return;
+  }
+
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach((entry) => {
+      if (!entry.isIntersecting) return;
+
+      startCounter(entry.target);
+      observer.unobserve(entry.target);
+    });
+  }, {
+    threshold: 0.5
+  });
+
+  counters.forEach(counter => observer.observe(counter));
+})();
+</script>
+
+</body>
+</html>

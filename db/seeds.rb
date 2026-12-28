@@ -4,7 +4,7 @@ orphanage = Orphanage.find_or_create_by!(
   p.address = "Medan, Sumatera Utara"
   p.phone = "081234567890"
   p.email = "kasihbunda@example.com"
-  p.description = "Panti asuhan untuk pengujian sistem transparansi dana."
+  p.description = "Panti asuhan untuk pengujian sistem TrustFund ID."
 end
 
 User.find_or_create_by!(

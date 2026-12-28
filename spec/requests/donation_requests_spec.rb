@@ -149,7 +149,7 @@ RSpec.describe "DonationRequests API", type: :request do
         create_donation_request(attributes)
       }.not_to change(DonationRequest, :count)
 
-      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response).to have_http_status(:unprocessable_content)
 
       body = JSON.parse(response.body)
 
@@ -165,7 +165,7 @@ RSpec.describe "DonationRequests API", type: :request do
         create_donation_request(attributes)
       }.not_to change(DonationRequest, :count)
 
-      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response).to have_http_status(:unprocessable_content)
 
       body = JSON.parse(response.body)
 
@@ -186,7 +186,7 @@ RSpec.describe "DonationRequests API", type: :request do
   end
 
 
-  describe "Tenant isolation" do
+  describe "Admin-only access" do
     let!(:staff) do
       User.create!(
         orphanage: orphanage,
@@ -214,7 +214,7 @@ RSpec.describe "DonationRequests API", type: :request do
       )
     end
 
-    before do
+    it "rejects staff login and internal API access" do
       post "/login",
            params: {
              email: staff.email,
@@ -222,28 +222,30 @@ RSpec.describe "DonationRequests API", type: :request do
            },
            as: :json
 
-      expect(response).to have_http_status(:ok)
-    end
+      expect(response).to have_http_status(:unauthorized)
 
-    it "does not expose another orphanage's donation requests" do
       get "/donation_requests", as: :json
 
+      expect(response).to have_http_status(:unauthorized)
+    end
+
+    it "allows admin to access another orphanage's request" do
+      post "/login",
+           params: {
+             email: admin.email,
+             password: "TestPassword123!"
+           },
+           as: :json
+
       expect(response).to have_http_status(:ok)
-
-      body = JSON.parse(response.body)
-
-      visible_codes = body.fetch("data").map do |item|
-        item["request_code"]
-      end
-
-      expect(visible_codes).not_to include(
-        other_donation_request.request_code
-      )
 
       get "/donation_requests/#{other_donation_request.id}",
           as: :json
 
-      expect(response).to have_http_status(:not_found)
+      expect(response).to have_http_status(:ok)
+
+      body = JSON.parse(response.body)
+      expect(body.dig("data", "request_code")).to eq("REQ-OTHER-001")
     end
   end
 
@@ -276,17 +278,16 @@ RSpec.describe "DonationRequests API", type: :request do
            },
            as: :json
 
-      expect(response).to have_http_status(:ok)
+      expect(response).to have_http_status(:unauthorized)
 
       expect {
         delete "/donation_requests/#{donation_request.id}",
                as: :json
       }.not_to change(DonationRequest, :count)
 
-      expect(response).to have_http_status(:forbidden)
-      expect(
-        DonationRequest.exists?(donation_request.id)
-      ).to be(true)
+      expect(response).to have_http_status(:unauthorized)
+      expect(DonationRequest.exists?(donation_request.id)).to be(true)
     end
-  end   
+  end
+
 end

@@ -1,6 +1,6 @@
-
 class OrphanagesController < ApplicationController
-  before_action :authenticate_user!
+  layout "public_directory", only: [:index, :show]
+
   before_action :require_admin!, only: [:new, :create, :destroy]
 
   def index
@@ -22,7 +22,7 @@ class OrphanagesController < ApplicationController
       redirect_to orphanages_path,
                   notice: "Data panti asuhan berhasil ditambahkan."
     else
-      render :new, status: :unprocessable_entity
+      render :new, status: :unprocessable_content
     end
   end
 
@@ -43,13 +43,17 @@ class OrphanagesController < ApplicationController
   def require_admin!
     return if current_user&.admin?
 
-    render json: {
-      status: "error",
-      error: {
-        code: "forbidden",
-        message: "Anda tidak memiliki izin untuk melakukan tindakan ini."
-      }
-    }, status: :forbidden
+    if current_user
+      render json: {
+        status: "error",
+        error: {
+          code: "forbidden",
+          message: "Anda tidak memiliki izin untuk melakukan tindakan ini."
+        }
+      }, status: :forbidden
+    else
+      authenticate_user!
+    end
   end
 
   def orphanage_params
