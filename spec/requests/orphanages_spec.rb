@@ -91,10 +91,14 @@ RSpec.describe "Orphanages access control", type: :request do
       expect(response).to redirect_to(login_path)
     end
 
-    it "does not allow public visitors to delete an orphanage" do
+    it "does not allow public visitors to archive an orphanage" do
       expect {
-        delete "/orphanages/#{orphanage.id}"
-      }.not_to change(Orphanage, :count)
+        post "/orphanages/#{orphanage.id}/archive",
+             params: {
+               archive_type: "temporary",
+               reason: "Pengujian akses publik"
+             }
+      }.not_to change { orphanage.reload.deleted_at }
 
       expect(response).to redirect_to(login_path)
     end
@@ -112,7 +116,8 @@ RSpec.describe "Orphanages access control", type: :request do
       expect(response.body).to include("Panti Asuhan A")
       expect(response.body).to include("Panti Asuhan B")
       expect(response.body).to include("Tambah Data Panti")
-      expect(response.body).to include("Hapus Data")
+      expect(response.body).to include("Arsipkan Panti")
+      expect(response.body).to include("Lihat Arsip Panti")
     end
 
     it "allows admin to open the new orphanage form" do
@@ -142,12 +147,81 @@ RSpec.describe "Orphanages access control", type: :request do
       expect(response).to redirect_to(orphanages_path)
     end
 
-    it "allows admin to delete an orphanage" do
+    it "allows admin to archive an orphanage temporarily" do
       expect {
-        delete "/orphanages/#{other_orphanage.id}"
-      }.to change(Orphanage, :count).by(-1)
+        post "/orphanages/#{other_orphanage.id}/archive",
+             params: {
+               archive_type: "temporary",
+               reason: "Panti sedang tidak beroperasi sementara."
+             }
+      }.to change { other_orphanage.reload.deleted_at }.from(nil)
 
       expect(response).to redirect_to(orphanages_path)
+      expect(Orphanage.exists?(other_orphanage.id)).to be(true)
+      expect(other_orphanage.reload.archive_type).to eq("temporary")
+    end
+
+    it "displays archived orphanages in the archive list" do
+      result = RecordArchiver.call(
+        record: other_orphanage,
+        actor: admin,
+        reason: "Pengujian daftar arsip",
+        archive_type: "temporary"
+      )
+
+      expect(result).to be_success
+
+      get orphanage_archives_path
+
+      expect(response).to have_http_status(:ok)
+      expect(response.body).to include("Panti Asuhan B")
+      expect(response.body).to include("Sementara")
+      expect(response.body).to include("Pengujian daftar arsip")
+    end
+
+    it "allows admin to restore a temporarily archived orphanage" do
+      RecordArchiver.call(
+        record: other_orphanage,
+        actor: admin,
+        reason: "Pengujian pemulihan",
+        archive_type: "temporary"
+      )
+
+      expect {
+        post "/orphanages/#{other_orphanage.id}/restore",
+             params: {
+               reason: "Panti sudah kembali beroperasi."
+             }
+      }.to change { other_orphanage.reload.deleted_at }.to(nil)
+
+      expect(response).to redirect_to(orphanage_archives_path)
+      expect(other_orphanage.reload.archive_type).to be_nil
+      expect(
+        AuditEvent.where(
+          auditable: other_orphanage,
+          action: "restored",
+          actor: admin
+        ).count
+      ).to eq(1)
+    end
+
+    it "does not allow admin to restore a permanently archived orphanage" do
+      RecordArchiver.call(
+        record: other_orphanage,
+        actor: admin,
+        reason: "Panti sudah tidak beroperasi.",
+        archive_type: "permanent"
+      )
+
+      expect {
+        post "/orphanages/#{other_orphanage.id}/restore",
+             params: {
+               reason: "Percobaan pemulihan arsip permanen."
+             }
+      }.not_to change { other_orphanage.reload.deleted_at }
+
+      expect(response).to redirect_to(orphanage_archives_path)
+      expect(other_orphanage.reload.archive_type).to eq("permanent")
     end
   end
 

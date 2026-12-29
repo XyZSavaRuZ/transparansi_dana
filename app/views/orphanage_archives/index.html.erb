@@ -1,0 +1,66 @@
+<% content_for :title, "Arsip Panti Asuhan | TrustFund ID" %>
+
+<section class="orphanage-archives">
+  <header>
+    <h1>Arsip Panti Asuhan</h1>
+    <p>
+      Daftar panti asuhan yang telah diarsipkan beserta
+      informasi dan alasan pengarsipannya.
+    </p>
+
+    <%= link_to "Kembali ke Daftar Panti", orphanages_path %>
+  </header>
+
+  <div class="archive-list">
+    <% @orphanages.each do |orphanage| %>
+      <article class="archive-card">
+        <h2><%= orphanage.name %></h2>
+
+        <p>
+          <strong>Jenis arsip:</strong>
+          <%= orphanage.archive_type == "permanent" ? "Permanen" : "Sementara" %>
+        </p>
+
+        <p>
+          <strong>Waktu pengarsipan:</strong>
+          <%= l(orphanage.deleted_at, format: :long) %>
+        </p>
+
+        <p>
+          <strong>Alasan:</strong>
+          <%= orphanage.deletion_reason %>
+        </p>
+
+        <% if orphanage.archive_type == "temporary" %>
+          <div class="archive-restore-form">
+            <h3>Pulihkan Panti</h3>
+
+            <%= form_with url: restore_orphanage_path(orphanage),
+                method: :post do %>
+              <%= label_tag :reason, "Alasan pemulihan" %>
+
+              <%= text_area_tag :reason, nil,
+                  rows: 3,
+                  required: true,
+                  placeholder: "Tuliskan alasan pemulihan..." %>
+
+              <%= submit_tag "Pulihkan Panti",
+                  data: {
+                    turbo_confirm: "Yakin ingin memulihkan panti ini?"
+                  } %>
+            <% end %>
+          </div>
+        <% else %>
+          <p>
+            Arsip permanen. Pemulihan biasa tidak tersedia.
+          </p>
+        <% end %>
+      </article>
+    <% end %>
+
+    <% if @orphanages.empty? %>
+      <p>Belum ada panti asuhan yang diarsipkan.</p>
+    <% end %>
+  </div>
+</section>
+```

@@ -14,6 +14,7 @@
 
     <% if current_user&.admin? %>
       <%= link_to "Tambah Data Panti", new_orphanage_path %>
+      <%= link_to "Lihat Arsip Panti", orphanage_archives_path %>
     <% end %>
   </header>
 
@@ -46,10 +47,40 @@
               class: "directory-profile-link" %>
 
           <% if current_user&.admin? %>
-            <%= button_to "Hapus Data",
-                orphanage_path(orphanage),
-                method: :delete,
-                data: { turbo_confirm: "Yakin ingin menghapus data ini?" } %>
+            <section class="orphanage-archive-form">
+              <h3>Pengarsipan Panti</h3>
+
+              <%= form_with url: archive_orphanage_path(orphanage),
+                  method: :post do %>
+                <div>
+                  <%= label_tag :archive_type, "Jenis pengarsipan" %>
+                  <%= select_tag :archive_type,
+                      options_for_select([
+                        ["Arsip sementara", "temporary"],
+                        ["Arsip permanen", "permanent"]
+                      ]),
+                      required: true %>
+                </div>
+
+                <div>
+                  <%= label_tag :reason, "Alasan pengarsipan" %>
+                  <%= text_area_tag :reason, nil,
+                      rows: 3,
+                      required: true,
+                      placeholder: "Tuliskan alasan pengarsipan..." %>
+                </div>
+
+                <p>
+                  Arsip permanen bersifat final dan tidak dapat dipulihkan
+                  melalui mekanisme pemulihan biasa.
+                </p>
+
+                <%= submit_tag "Arsipkan Panti",
+                    data: {
+                      turbo_confirm: "Pastikan jenis dan alasan pengarsipan sudah benar. Lanjutkan?"
+                    } %>
+              <% end %>
+            </section>
           <% end %>
         </div>
       </article>

@@ -1,14 +1,14 @@
 class OrphanagesController < ApplicationController
   layout "public_directory", only: [:index, :show]
 
-  before_action :require_admin!, only: [:new, :create, :destroy]
+  before_action :require_admin!, only: [:new, :create]
 
   def index
-    @orphanages = Orphanage.all
+    @orphanages = Orphanage.where(deleted_at: nil)
   end
 
   def show
-    @orphanage = Orphanage.find(params[:id])
+    @orphanage = Orphanage.find_by!(id: params[:id], deleted_at: nil)
   end
 
   def new
@@ -23,18 +23,6 @@ class OrphanagesController < ApplicationController
                   notice: "Data panti asuhan berhasil ditambahkan."
     else
       render :new, status: :unprocessable_content
-    end
-  end
-
-  def destroy
-    @orphanage = Orphanage.find(params[:id])
-
-    if @orphanage.destroy
-      redirect_to orphanages_path,
-                  notice: "Data panti asuhan berhasil dihapus."
-    else
-      redirect_to orphanages_path,
-                  alert: "Data panti asuhan tidak dapat dihapus."
     end
   end
 

@@ -31,7 +31,19 @@ post "/donation-verifications/:id/reject",
 
   mount Rswag::Ui::Engine => '/api-docs'
   mount Rswag::Api::Engine => '/api-docs'
-  resources :orphanages, only: [:index, :new, :create, :destroy, :show]
+  resources :orphanages, only: [:index, :new, :create, :show]
+
+get "/orphanage-archives",
+    to: "orphanage_archives#index",
+    as: :orphanage_archives
+
+post "/orphanages/:id/archive",
+     to: "orphanage_archives#archive",
+     as: :archive_orphanage
+
+post "/orphanages/:id/restore",
+     to: "orphanage_archives#restore",
+     as: :restore_orphanage
 
   resources :donation_requests, only: [:index, :create, :show, :update, :destroy]
 
