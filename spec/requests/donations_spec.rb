@@ -288,14 +288,27 @@ RSpec.describe "Donations API", type: :request do
       create_existing_donation(orphanage, "DON-DELETE-001")
     end
 
-    it "allows admin to delete a donation" do
+    it "archives a donation and records an audit event" do
       login_as(admin)
 
       expect {
-        delete "/donations/#{donation.id}", as: :json
-      }.to change(Donation, :count).by(-1)
+        delete "/donations/#{donation.id}",
+              params: { reason: "Koreksi administrasi donasi." },
+              as: :json
+      }.not_to change(Donation, :count)
 
       expect(response).to have_http_status(:ok)
+      expect(donation.reload.deleted_at).to be_present
+      expect(donation.deleted_by_id).to eq(admin.id)
+      expect(donation.deletion_reason).to eq("Koreksi administrasi donasi.")
+
+      event = AuditEvent.find_by(
+        auditable: donation,
+        action: "archived"
+      )
+
+      expect(event).to be_present
+      expect(event.actor).to eq(admin)
     end
 
     it "rejects staff from deleting a donation" do

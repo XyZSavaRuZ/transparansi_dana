@@ -144,51 +144,73 @@ class DonationRequestsController < ApplicationController
   end
 
   def show
-  donation_request =
-    if current_user.admin?
-      DonationRequest.find_by(id: params[:id])
-    else
-      current_user.orphanage.donation_requests.find_by(id: params[:id])
+    donation_request =
+      if current_user.admin?
+        DonationRequest.find_by(id: params[:id])
+      else
+        current_user.orphanage.donation_requests.find_by(id: params[:id])
+      end
+
+    unless donation_request
+      render json: DonationRequestSerializer.error(
+        "not_found",
+        "Pengajuan donasi tidak ditemukan."
+      ), status: :not_found
+      return
     end
 
-  unless donation_request
-    render json: DonationRequestSerializer.error(
-      "not_found",
-      "Pengajuan donasi tidak ditemukan."
-    ), status: :not_found
-    return
+    render json: DonationRequestSerializer.success(donation_request),
+          status: :ok
   end
 
-  render json: DonationRequestSerializer.success(donation_request),
-         status: :ok
-end
+  def destroy
+    unless current_user.admin?
+      return render json: DonationRequestSerializer.error(
+        "forbidden",
+        "Hanya admin yang dapat mengarsipkan pengajuan donasi."
+      ), status: :forbidden
+    end
 
-def destroy
-  unless current_user.admin?
+    donation_request = DonationRequest.find_by(id: params[:id])
+
+    unless donation_request
+      return render json: DonationRequestSerializer.error(
+        "not_found",
+        "Pengajuan donasi tidak ditemukan."
+      ), status: :not_found
+    end
+
+    result = RecordArchiver.call(
+      record: donation_request,
+      actor: current_user,
+      reason: params[:reason]
+    )
+
+    if result.success?
+      return render json: {
+        status: "success",
+        message: "Pengajuan donasi berhasil diarsipkan."
+      }, status: :ok
+    end
+
+    error_response = case result.error
+    when :reason_required
+      ["validation_failed", "Alasan pengarsipan wajib diisi.", :unprocessable_content]
+    when :already_archived
+      ["conflict", "Pengajuan donasi sudah diarsipkan.", :conflict]
+    when :validation_failed
+      ["validation_failed", "Pengarsipan gagal karena validasi data.", :unprocessable_content]
+    when :internal_error
+      ["internal_error", "Terjadi kesalahan saat mengarsipkan pengajuan donasi.", :internal_server_error]
+    else
+      ["archive_failed", "Pengarsipan pengajuan donasi gagal.", :unprocessable_content]
+    end
+
     render json: DonationRequestSerializer.error(
-      "forbidden",
-      "Anda tidak memiliki izin untuk menghapus pengajuan donasi."
-    ), status: :forbidden
-    return
+      error_response[0],
+      error_response[1]
+    ), status: error_response[2]
   end
-
-  donation_request = DonationRequest.find_by(id: params[:id])
-
-  unless donation_request
-    render json: DonationRequestSerializer.error(
-      "not_found",
-      "Pengajuan donasi tidak ditemukan."
-    ), status: :not_found
-    return
-  end
-
-  donation_request.destroy!
-
-  render json: {
-    status: "success",
-    message: "Pengajuan donasi berhasil dihapus."
-  }, status: :ok
-end
 
   private
 

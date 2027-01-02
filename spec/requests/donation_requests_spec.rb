@@ -288,6 +288,34 @@ RSpec.describe "DonationRequests API", type: :request do
       expect(response).to have_http_status(:unauthorized)
       expect(DonationRequest.exists?(donation_request.id)).to be(true)
     end
+
+    it "archives a donation request and records an audit event" do
+      authenticate_admin
+
+      expect {
+        delete "/donation_requests/#{donation_request.id}",
+              params: { reason: "Pengajuan diarsipkan untuk koreksi administrasi." },
+              as: :json
+      }.not_to change(DonationRequest, :count)
+
+      expect(response).to have_http_status(:ok)
+
+      donation_request.reload
+
+      expect(donation_request.deleted_at).to be_present
+      expect(donation_request.deleted_by_id).to eq(admin.id)
+      expect(donation_request.deletion_reason)
+        .to eq("Pengajuan diarsipkan untuk koreksi administrasi.")
+      expect(donation_request.status).to eq("pending")
+
+      event = AuditEvent.find_by(
+        auditable: donation_request,
+        action: "archived"
+      )
+
+      expect(event).to be_present
+      expect(event.actor).to eq(admin)
+    end
   end
 
 end

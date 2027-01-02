@@ -153,11 +153,12 @@ class DonationsController < ApplicationController
     ), status: :conflict
   end
 
+
   def destroy
     unless current_user.admin?
       return render json: DonationSerializer.error(
         "forbidden",
-        "Staff tidak memiliki izin untuk menghapus data donasi."
+        "Hanya admin yang dapat mengarsipkan data donasi."
       ), status: :forbidden
     end
 
@@ -170,13 +171,40 @@ class DonationsController < ApplicationController
       ), status: :not_found
     end
 
-    donation.destroy!
+    result = RecordArchiver.call(
+      record: donation,
+      actor: current_user,
+      reason: params[:reason]
+    )
 
-    render json: {
-      status: "success",
-      message: "Data donasi berhasil dihapus."
-    }, status: :ok
+    if result.success?
+      return render json: {
+        status: "success",
+        message: "Data donasi berhasil diarsipkan."
+      }, status: :ok
+    end
+
+    error_response = case result.error
+    when :reason_required
+      [ "validation_failed", "Alasan pengarsipan wajib diisi.", :unprocessable_content ]
+    when :already_archived
+      [ "conflict", "Data donasi sudah diarsipkan.", :conflict ]
+    when :unauthorized
+      [ "forbidden", "Anda tidak memiliki izin untuk mengarsipkan data donasi.", :forbidden ]
+    when :validation_failed
+      [ "validation_failed", "Pengarsipan gagal karena validasi data.", :unprocessable_content ]
+    when :internal_error
+      [ "internal_error", "Terjadi kesalahan saat mengarsipkan data donasi.", :internal_server_error ]
+    else
+      [ "archive_failed", "Pengarsipan data donasi gagal.", :unprocessable_content ]
+    end
+
+    render json: DonationSerializer.error(
+      error_response[0],
+      error_response[1]
+    ), status: error_response[2]
   end
+
 
   private
 

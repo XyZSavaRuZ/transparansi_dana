@@ -36,13 +36,13 @@ class RecordArchiver
     return failure(:invalid_archive_type) unless valid_archive_type?
 
     @record.with_lock do
-   return failure(:already_archived) if @record.deleted_at.present?
+      return failure(:already_archived) if @record.deleted_at.present?
 
-    if @record.is_a?(Orphanage) &&
-       @archive_type == "permanent" &&
-       @record.donation_requests.where(status: "pending").exists?
-     return failure(:pending_requests_require_audit)
-   end
+      if @record.is_a?(Orphanage) &&
+         @archive_type == "permanent" &&
+         @record.donation_requests.where(status: "pending").exists?
+        return failure(:pending_requests_require_audit)
+      end
 
       ActiveRecord::Base.transaction do
         attributes = {

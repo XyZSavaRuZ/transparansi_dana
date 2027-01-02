@@ -297,7 +297,8 @@ CREATE TABLE public.users (
     created_at timestamp(6) without time zone NOT NULL,
     updated_at timestamp(6) without time zone NOT NULL,
     role character varying DEFAULT 'admin'::character varying NOT NULL,
-    auth_version integer DEFAULT 0 NOT NULL
+    auth_version integer DEFAULT 0 NOT NULL,
+    CONSTRAINT users_role_valid CHECK (((role)::text = ANY ((ARRAY['admin'::character varying, 'staff'::character varying])::text[])))
 );
 
 
@@ -546,6 +547,13 @@ CREATE UNIQUE INDEX index_users_on_email ON public.users USING btree (email);
 
 
 --
+-- Name: index_users_on_lower_email; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_users_on_lower_email ON public.users USING btree (lower((email)::text));
+
+
+--
 -- Name: index_users_on_orphanage_id; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -645,6 +653,8 @@ ALTER TABLE ONLY public.users
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261229124639'),
+('20261229124007'),
 ('20261228140438'),
 ('20261228122256'),
 ('20261228114013'),
