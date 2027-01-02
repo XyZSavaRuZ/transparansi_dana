@@ -15,7 +15,7 @@ class DonationRequestCreator
   end
 
   def call
-    orphanage = Orphanage.find_by(id: @params[:orphanage_id])
+    orphanage = Orphanage.find_by(id: @params[:orphanage_id], deleted_at: nil)
 
     return failure(:not_found) unless orphanage
 

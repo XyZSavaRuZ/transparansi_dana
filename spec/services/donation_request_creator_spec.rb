@@ -48,6 +48,34 @@ RSpec.describe DonationRequestCreator, type: :service do
       expect(result.donation_request).to be_nil
     end
 
+    it "returns not_found when the orphanage is archived" do
+      admin = User.create!(
+        name: "Admin Arsip",
+        email: "admin-arsip@example.test",
+        password: "TestPassword123!",
+        role: "admin"
+      )
+
+      archive_result = RecordArchiver.call(
+        record: orphanage,
+        actor: admin,
+        reason: "Pengujian arsip",
+        archive_type: "temporary"
+      )
+
+      expect(archive_result).to be_success
+
+      result = nil
+
+      expect {
+        result = described_class.call(valid_attributes)
+      }.not_to change(DonationRequest, :count)
+
+      expect(result.success?).to be(false)
+      expect(result.error).to eq(:not_found)
+      expect(result.donation_request).to be_nil
+    end
+
     it "returns conflict when the request code already exists" do
       DonationRequest.create!(
         orphanage: orphanage,
