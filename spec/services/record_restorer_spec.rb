@@ -80,32 +80,63 @@ RSpec.describe RecordRestorer, type: :service do
       expect(AuditEvent.count).to eq(0)
     end
 
-    it "preserves the previous archival audit event" do
+    it "rejects restoration of an archived donation and preserves its archival audit event" do
+      donation = Donation.create!(
+        orphanage: orphanage,
+        donation_code: "DON-RESTORE-001",
+        donor_name: "Donatur Pemulihan",
+        amount: 100_000,
+        donation_date: Date.current,
+        payment_method: "transfer"
+      )
+
       RecordArchiver.call(
-        record: Donation.create!(
-          orphanage: orphanage,
-          donation_code: "DON-RESTORE-001",
-          donor_name: "Donatur Pemulihan",
-          amount: 100_000,
-          donation_date: Date.current,
-          payment_method: "transfer"
-        ),
+        record: donation,
         actor: admin,
         reason: archive_reason
       )
 
-      archived_donation = Donation.last
-      RecordRestorer.call(
-        record: archived_donation,
+      result = described_class.call(
+        record: donation,
         actor: admin,
         reason: restore_reason
       )
 
-      actions = AuditEvent.where(
-        auditable: archived_donation
-      ).order(:created_at).pluck(:action)
+      expect(result.success?).to be(false)
+      expect(result.error).to eq(:invalid_record)
+      expect(donation.reload.deleted_at).to be_present
+      expect(
+        AuditEvent.where(auditable: donation).pluck(:action)
+      ).to eq(["archived"])
+    end
 
-      expect(actions).to eq(%w[archived restored])
+    it "rejects restoration of an archived donation request" do
+      request = DonationRequest.create!(
+        orphanage: orphanage,
+        request_code: "REQ-RESTORE-001",
+        donor_name: "Donatur Pemulihan",
+        proposed_amount: 100_000,
+        status: "pending"
+      )
+
+      RecordArchiver.call(
+        record: request,
+        actor: admin,
+        reason: archive_reason
+      )
+
+      result = described_class.call(
+        record: request,
+        actor: admin,
+        reason: restore_reason
+      )
+
+      expect(result.success?).to be(false)
+      expect(result.error).to eq(:invalid_record)
+      expect(request.reload.deleted_at).to be_present
+      expect(
+        AuditEvent.where(auditable: request).pluck(:action)
+      ).to eq(["archived"])
     end
 
     it "rejects a staff actor" do

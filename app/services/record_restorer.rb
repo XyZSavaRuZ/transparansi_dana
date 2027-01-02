@@ -1,8 +1,6 @@
 class RecordRestorer
   ALLOWED_MODELS = [
-    Orphanage,
-    DonationRequest,
-    Donation
+    Orphanage
   ].freeze
 
   Result = Struct.new(:record, :error, keyword_init: true) do
@@ -29,10 +27,8 @@ class RecordRestorer
     @record.with_lock do
       return failure(:not_archived) if @record.deleted_at.nil?
 
-      if @record.is_a?(Orphanage) &&
-         @record.archive_type == "permanent"
-        return failure(:permanent_archive)
-      end
+      return failure(:permanent_archive) if @record.archive_type == "permanent"
+      return failure(:invalid_archive_type) unless @record.archive_type == "temporary"
 
       ActiveRecord::Base.transaction do
         previous_archive_type = @record.archive_type if @record.is_a?(Orphanage)

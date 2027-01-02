@@ -75,6 +75,37 @@ RSpec.describe "DonationPages", type: :request do
       expect(response.body).to include("Daftar Donasi")
     end
 
+    it "excludes archived donations from the donation list" do
+      login_as(admin)
+
+      active_donation = Donation.create!(
+        valid_attributes.merge(
+          donation_code: "DON-PAGE-ACTIVE",
+          orphanage: orphanage
+        )
+      )
+
+      archived_donation = Donation.create!(
+        valid_attributes.merge(
+          donation_code: "DON-PAGE-ARCHIVED",
+          orphanage: orphanage
+        )
+      )
+
+      result = RecordArchiver.call(
+        record: archived_donation,
+        actor: admin,
+        reason: "Pengarsipan untuk pengujian daftar donasi"
+      )
+      expect(result).to be_success
+
+      get "/donation-management"
+
+      expect(response).to have_http_status(:ok)
+      expect(response.body).to include(active_donation.donation_code)
+      expect(response.body).not_to include(archived_donation.donation_code)
+    end
+
     it "rejects staff login and redirects staff from the donation list" do
       post "/login",
            params: {
@@ -284,6 +315,58 @@ RSpec.describe "DonationPages", type: :request do
       expect(response.body).to include(donation_request.donation_date.to_s)
       expect(response.body).to include(donation_request.payment_method)
       expect(response.body).to include(donation_request.description)
+    end
+
+    it "does not allow admin to open the verification form for an archived request" do
+      login_as(admin)
+
+      result = RecordArchiver.call(
+        record: donation_request,
+        actor: admin,
+        reason: "Pengarsipan pengajuan untuk pengujian"
+      )
+      expect(result).to be_success
+
+      get new_donation_management_path(
+        donation_request_id: donation_request.id
+      )
+
+      expect(response).to redirect_to(donation_verifications_path)
+      expect(flash[:alert]).to include("Pengajuan tidak ditemukan")
+    end
+
+    it "does not confirm an archived request through direct POST" do
+      login_as(admin)
+
+      result = RecordArchiver.call(
+        record: donation_request,
+        actor: admin,
+        reason: "Pengarsipan pengajuan untuk pengujian"
+      )
+      expect(result).to be_success
+
+      expect {
+        post "/donation-management",
+             params: {
+               donation_request_id: donation_request.id,
+               donation: valid_attributes.merge(
+                 donation_code: "DON-ARCHIVED-REQUEST-001",
+                 orphanage_id: orphanage.id
+               )
+             }
+      }.not_to change(Donation, :count)
+
+      expect(response).to redirect_to(donation_verifications_path)
+      expect(flash[:alert]).to include("Pengajuan tidak ditemukan")
+      expect(donation_request.reload.status).to eq("pending")
+      expect(donation_request.donation).to be_nil
+
+      expect(
+        DonationRequestEvent.where(
+          donation_request: donation_request,
+          event_type: "confirmed"
+        )
+      ).not_to exist
     end
 
         it "does not allow admin to open the verification form when orphanage is archived" do

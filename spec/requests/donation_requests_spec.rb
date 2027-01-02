@@ -186,6 +186,37 @@ RSpec.describe "DonationRequests API", type: :request do
   end
 
 
+  describe "GET /donation_requests" do
+    let!(:archived_request) do
+      DonationRequest.create!(
+        orphanage: orphanage,
+        request_code: "REQ-ARCHIVED-LIST",
+        donor_name: "Donatur Arsip",
+        proposed_amount: 250_000,
+        status: "pending"
+      )
+    end
+
+    it "excludes archived requests from the list" do
+      authenticate_admin
+
+      result = RecordArchiver.call(
+        record: archived_request,
+        actor: admin,
+        reason: "Pengujian arsip."
+      )
+      expect(result).to be_success
+
+      get "/donation_requests", as: :json
+
+      expect(response).to have_http_status(:ok)
+      codes = JSON.parse(response.body).fetch("data").map {
+        |item| item["request_code"]
+      }
+      expect(codes).not_to include("REQ-ARCHIVED-LIST")
+    end
+  end
+
   describe "Admin-only access" do
     let!(:staff) do
       User.create!(
@@ -246,6 +277,68 @@ RSpec.describe "DonationRequests API", type: :request do
 
       body = JSON.parse(response.body)
       expect(body.dig("data", "request_code")).to eq("REQ-OTHER-001")
+    end
+  end
+
+  describe "GET /donation_requests/:id" do
+    let!(:archived_request) do
+      DonationRequest.create!(
+        orphanage: orphanage,
+        request_code: "REQ-ARCHIVED-SHOW",
+        donor_name: "Donatur Arsip",
+        proposed_amount: 250_000,
+        status: "pending"
+      )
+    end
+
+    it "does not expose an archived request" do
+      authenticate_admin
+
+      result = RecordArchiver.call(
+        record: archived_request,
+        actor: admin,
+        reason: "Pengujian arsip."
+      )
+      expect(result).to be_success
+
+      get "/donation_requests/#{archived_request.id}", as: :json
+
+      expect(response).to have_http_status(:not_found)
+    end
+  end
+
+  describe "PATCH /donation_requests/:id" do
+    let!(:archived_request) do
+      DonationRequest.create!(
+        orphanage: orphanage,
+        request_code: "REQ-ARCHIVED-UPDATE",
+        donor_name: "Donatur Lama",
+        proposed_amount: 250_000,
+        status: "pending"
+      )
+    end
+
+    it "does not allow admin to update an archived request" do
+      authenticate_admin
+
+      result = RecordArchiver.call(
+        record: archived_request,
+        actor: admin,
+        reason: "Pengujian arsip."
+      )
+      expect(result).to be_success
+
+      expect {
+        patch "/donation_requests/#{archived_request.id}",
+              params: {
+                donation_request: { donor_name: "Perubahan Tidak Sah" }
+              },
+              as: :json
+      }.not_to change { archived_request.reload.donor_name }
+
+      expect(response).to have_http_status(:not_found)
+      expect(archived_request.reload.donor_name).to eq("Donatur Lama")
+      expect(archived_request.deleted_at).to be_present
     end
   end
 

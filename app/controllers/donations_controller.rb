@@ -2,7 +2,7 @@ class DonationsController < ApplicationController
   before_action :authenticate_user!
 
   def index
-    scope = Donation.all
+    scope = Donation.where(deleted_at: nil)
 
     unless current_user.admin?
       scope = scope.where(orphanage_id: current_user.orphanage_id)
@@ -108,7 +108,7 @@ class DonationsController < ApplicationController
   end
 
   def show
-    donation = accessible_donations.find_by(id: params[:id])
+    donation = accessible_donations.find_by(id: params[:id], deleted_at: nil)
 
     unless donation
       return render json: DonationSerializer.error(
@@ -128,7 +128,7 @@ class DonationsController < ApplicationController
       ), status: :forbidden
     end
 
-    donation = Donation.find_by(id: params[:id])
+    donation = Donation.find_by(id: params[:id], deleted_at: nil)
 
     unless donation
       return render json: DonationSerializer.error(
@@ -210,9 +210,9 @@ class DonationsController < ApplicationController
 
   def accessible_donations
     if current_user.admin?
-      Donation.all
+      Donation.where(deleted_at: nil)
     else
-      current_user.orphanage.donations
+      current_user.orphanage.donations.where(deleted_at: nil)
     end
   end
 

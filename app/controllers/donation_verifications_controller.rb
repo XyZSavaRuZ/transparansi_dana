@@ -6,7 +6,7 @@ class DonationVerificationsController < ApplicationController
   def index
     @donation_requests = DonationRequest
       .includes(:orphanage)
-      .where(status: "pending")
+      .where(status: "pending", deleted_at: nil)
       .order(created_at: :desc)
   end
 
@@ -75,6 +75,9 @@ class DonationVerificationsController < ApplicationController
   end
 
   def set_donation_request
-    @donation_request = DonationRequest.find(params[:id])
+    @donation_request = DonationRequest.find_by!(
+      id: params[:id],
+      deleted_at: nil
+    )
   end
 end

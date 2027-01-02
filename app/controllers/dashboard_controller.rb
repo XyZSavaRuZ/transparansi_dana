@@ -2,7 +2,7 @@ class DashboardController < ApplicationController
   before_action :authenticate_user!
 
   def index
-    @donation_requests = DonationRequest.all
+    @donation_requests = DonationRequest.where(deleted_at: nil)
 
     unless current_user.admin?
       @donation_requests = @donation_requests.where(

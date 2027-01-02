@@ -3,7 +3,7 @@ class DonationRequestsController < ApplicationController
   :index, :create, :show, :update, :destroy
   ]
     def index
-    scope = DonationRequest.all
+    scope = DonationRequest.where(deleted_at: nil)
 
     unless current_user.admin?
       scope = scope.where(orphanage_id: current_user.orphanage_id)
@@ -109,9 +109,9 @@ class DonationRequestsController < ApplicationController
   def update
   donation_request =
     if current_user.admin?
-      DonationRequest.find_by(id: params[:id])
+      DonationRequest.find_by(id: params[:id], deleted_at: nil)
     else
-      current_user.orphanage.donation_requests.find_by(id: params[:id])
+      current_user.orphanage.donation_requests.find_by(id: params[:id], deleted_at: nil)
     end
 
   unless donation_request
@@ -146,9 +146,9 @@ class DonationRequestsController < ApplicationController
   def show
     donation_request =
       if current_user.admin?
-        DonationRequest.find_by(id: params[:id])
+        DonationRequest.find_by(id: params[:id], deleted_at: nil)
       else
-        current_user.orphanage.donation_requests.find_by(id: params[:id])
+        current_user.orphanage.donation_requests.find_by(id: params[:id], deleted_at: nil)
       end
 
     unless donation_request

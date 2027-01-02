@@ -55,6 +55,44 @@ RSpec.describe "TrustfundProfiles", type: :request do
       end
     end
 
+    it "excludes archived donations from public statistics, chart, and history" do
+      active_donation = Donation.create!(
+        orphanage: orphanage,
+        donation_code: "DON-PUBLIC-ACTIVE",
+        donor_name: "Donatur Aktif",
+        amount: 300_000,
+        donation_date: Date.current,
+        payment_method: "transfer"
+      )
+
+      archived_donation = Donation.create!(
+        orphanage: orphanage,
+        donation_code: "DON-PUBLIC-ARCHIVED",
+        donor_name: "Donatur Terarsip",
+        amount: 900_000,
+        donation_date: Date.current,
+        payment_method: "transfer"
+      )
+
+      result = RecordArchiver.call(
+        record: archived_donation,
+        actor: admin,
+        reason: "Pengarsipan untuk pengujian transparansi publik"
+      )
+      expect(result).to be_success
+
+      get trustfund_profile_path(orphanage)
+
+      expect(response).to have_http_status(:ok)
+      expect(response.body).to include(active_donation.donation_code)
+      expect(response.body).not_to include(archived_donation.donation_code)
+      expect(response.body).to include('data-count-value="300000.0"')
+      expect(response.body).to include('data-count-value="1"')
+      expect(response.body).to include("Rp300.000")
+      expect(response.body).not_to include("Rp900.000")
+      expect(response.body).not_to include("Rp1.200.000")
+    end
+
     it "menolak akses publik ke profil panti yang diarsipkan" do
       result = RecordArchiver.call(
         record: orphanage,

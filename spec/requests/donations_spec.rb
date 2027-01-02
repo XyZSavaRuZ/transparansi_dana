@@ -182,6 +182,31 @@ RSpec.describe "Donations API", type: :request do
       )
     end
 
+    it "excludes archived donations from the list" do
+      login_as(admin)
+
+      archived_donation = create_existing_donation(
+        orphanage,
+        "DON-ARCHIVED-LIST"
+      )
+
+      result = RecordArchiver.call(
+        record: archived_donation,
+        actor: admin,
+        reason: "Pengujian arsip."
+      )
+      expect(result).to be_success
+
+      get "/donations", as: :json
+
+      expect(response).to have_http_status(:ok)
+      codes = JSON.parse(response.body).fetch("data").map {
+        |item| item["donation_code"]
+      }
+
+      expect(codes).not_to include("DON-ARCHIVED-LIST")
+    end
+
     it "rejects staff access to the donations list" do
       post "/login",
            params: {
@@ -205,6 +230,21 @@ RSpec.describe "Donations API", type: :request do
 
     let!(:other_donation) do
       create_existing_donation(other_orphanage, "DON-SHOW-OTHER")
+    end
+
+    it "does not expose an archived donation" do
+      login_as(admin)
+
+      result = RecordArchiver.call(
+        record: own_donation,
+        actor: admin,
+        reason: "Pengujian arsip."
+      )
+      expect(result).to be_success
+
+      get "/donations/#{own_donation.id}", as: :json
+
+      expect(response).to have_http_status(:not_found)
     end
 
     it "rejects staff access to a donation" do
@@ -256,6 +296,31 @@ RSpec.describe "Donations API", type: :request do
 
       expect(response).to have_http_status(:ok)
       expect(donation.reload.donor_name).to eq("Donatur Diperbarui")
+    end
+
+    it "does not allow admin to update an archived donation" do
+      login_as(admin)
+
+      result = RecordArchiver.call(
+        record: donation,
+        actor: admin,
+        reason: "Pengujian arsip."
+      )
+      expect(result).to be_success
+
+      expect {
+        patch "/donations/#{donation.id}",
+              params: {
+                donation: {
+                  donor_name: "Perubahan Tidak Sah"
+                }
+              },
+              as: :json
+      }.not_to change { donation.reload.donor_name }
+
+      expect(response).to have_http_status(:not_found)
+      expect(donation.reload.donor_name).to eq("Donatur Lama")
+      expect(donation.deleted_at).to be_present
     end
 
     it "rejects staff from updating a donation" do

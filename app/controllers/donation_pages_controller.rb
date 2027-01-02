@@ -2,7 +2,7 @@ class DonationPagesController < ApplicationController
   before_action :authenticate_page_user!
 
   def index
-    @donations = Donation.includes(:orphanage)
+    @donations = Donation.where(deleted_at: nil).includes(:orphanage)
 
     unless current_user.admin?
       @donations = @donations.where(
@@ -28,7 +28,8 @@ class DonationPagesController < ApplicationController
       end
 
       @donation_request = DonationRequest.includes(:orphanage).find_by(
-        id: params[:donation_request_id]
+        id: params[:donation_request_id],
+        deleted_at: nil
       )
 
       unless @donation_request &&
@@ -78,7 +79,8 @@ class DonationPagesController < ApplicationController
     end
 
     @donation_request = DonationRequest.find_by(
-      id: params[:donation_request_id]
+      id: params[:donation_request_id],
+      deleted_at: nil
     )
 
     unless @donation_request
@@ -92,14 +94,15 @@ class DonationPagesController < ApplicationController
     @donation.donation_request = @donation_request
 
     already_processed = false
-
-   already_processed = false
+    request_archived = false
     orphanage_archived = false
 
     @donation_request.with_lock do
       @donation_request.reload
 
-      if @donation_request.status != "pending" ||
+      if @donation_request.deleted_at.present?
+        request_archived = true
+      elsif @donation_request.status != "pending" ||
         @donation_request.donation.present?
         already_processed = true
       else
@@ -123,7 +126,10 @@ class DonationPagesController < ApplicationController
       end
     end
 
-    if orphanage_archived
+    if request_archived
+      redirect_to donation_verifications_path,
+                  alert: "Pengajuan tidak ditemukan atau sudah diarsipkan."
+    elsif orphanage_archived
       redirect_to donation_verification_path(@donation_request),
                   alert: "Panti sedang diarsipkan. Pengajuan tidak dapat dikonfirmasi."
     elsif already_processed

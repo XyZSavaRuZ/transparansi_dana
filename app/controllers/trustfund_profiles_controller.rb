@@ -4,10 +4,12 @@ class TrustfundProfilesController < ApplicationController
   before_action :set_orphanage
 
   def show
-    @total_donations = @orphanage.donations.sum(:amount)
-    @total_transactions = @orphanage.donations.count
+    donations = @orphanage.donations.where(deleted_at: nil)
 
-    @recent_donations = @orphanage.donations
+    @total_donations = donations.sum(:amount)
+    @total_transactions = donations.count
+
+    @recent_donations = donations
       .order(donation_date: :desc, id: :desc)
       .limit(8)
 
@@ -15,7 +17,7 @@ class TrustfundProfilesController < ApplicationController
 
     [7, 30, 365].each do |days|
       start_date = Date.current - (days - 1).days
-      totals = @orphanage.donations
+      totals = donations
         .where(donation_date: start_date..Date.current)
         .group(:donation_date)
         .sum(:amount)

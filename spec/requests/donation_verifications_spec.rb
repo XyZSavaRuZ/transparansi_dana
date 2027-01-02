@@ -64,6 +64,22 @@ RSpec.describe "DonationVerifications", type: :request do
       expect(response.body).to include(request.request_code)
     end
 
+    it "does not list archived pending requests" do
+      login_as(admin)
+      archived_request = donation_request
+      result = RecordArchiver.call(
+        record: archived_request,
+        actor: admin,
+        reason: "Pengarsipan untuk pengujian verifikasi"
+      )
+      expect(result).to be_success
+
+      get donation_verifications_path
+
+      expect(response).to have_http_status(:ok)
+      expect(response.body).not_to include(archived_request.request_code)
+    end
+
     it "rejects staff login and redirects staff from verification requests" do
       post "/login",
            params: {
@@ -86,6 +102,23 @@ RSpec.describe "DonationVerifications", type: :request do
     end
   end
 
+
+  describe "GET /donation-verifications/:id" do
+    it "does not allow admin to open an archived request" do
+      login_as(admin)
+      archived_request = donation_request
+      result = RecordArchiver.call(
+        record: archived_request,
+        actor: admin,
+        reason: "Pengarsipan untuk pengujian verifikasi"
+      )
+      expect(result).to be_success
+
+      get donation_verification_path(archived_request)
+
+      expect(response).to have_http_status(:not_found)
+    end
+  end
 
   describe "POST /donation-verifications/:id/reject" do
     let(:rejection_reason) do
@@ -158,6 +191,25 @@ RSpec.describe "DonationVerifications", type: :request do
 
       expect(response).to redirect_to(login_path)
       expect(request.reload.status).to eq("pending")
+    end
+
+    it "does not reject an archived request" do
+      login_as(admin)
+      archived_request = donation_request
+      result = RecordArchiver.call(
+        record: archived_request,
+        actor: admin,
+        reason: "Pengarsipan untuk pengujian verifikasi"
+      )
+      expect(result).to be_success
+
+      expect {
+        post reject_donation_verification_path(archived_request),
+             params: rejection_params
+      }.not_to change(DonationRequestEvent, :count)
+
+      expect(response).to have_http_status(:not_found)
+      expect(archived_request.reload.status).to eq("pending")
     end
 
     it "does not reject an already processed request again" do
